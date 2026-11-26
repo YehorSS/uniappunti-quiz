@@ -204,6 +204,7 @@ QUIZ.gen=seed=>{const r=QUIZ.rng(seed),int=(a,b)=>a+Math.floor(r()*(b-a+1));
 </script>
 <script src="data/files.js"></script>
 <script>
+(() => {
 const T={
  it:{title:"Quiz Unicam",pick:"Scegli una materia",questions:"domande",mastery:"padronanza",level:"Livello",lv:["Tutti","Facile","Medio","Difficile"],year:"anno",semester:"semestre",unassigned:"Altre materie",plan:"Piano UNICAM 2026/2027",sources:"Materiali e prove d’esame",hubBy:"di",
   count:"Numero di domande",start:"Inizia il test",errors:"Ripassa gli errori",noErr:"Nessun errore da ripassare 🎉",weak:"Sezioni da ripassare",noWeak:"Ancora pochi dati: fai qualche test.",
@@ -464,6 +465,7 @@ async function start(){
  }
 }
 start();
+})();
 </script>
 </body>
 </html>
