@@ -189,7 +189,7 @@ table.dt tr:last-child td{border-bottom:0}
 </head>
 <body>
 <header><h1 id="home"></h1><button id="lang" aria-label="Lingua / Язык"></button></header>
-<main id="app"></main>
+<main id="app"><p id="boot-message" role="status">Caricamento del quiz… / Загрузка квиза…</p><noscript>Attiva JavaScript per aprire il quiz. / Для запуска квиза включи JavaScript.</noscript></main>
 
 <script>
 // a subject can be split over several files: same id -> questions are appended
@@ -203,7 +203,6 @@ QUIZ.gen=seed=>{const r=QUIZ.rng(seed),int=(a,b)=>a+Math.floor(r()*(b-a+1));
   wrongs:(ok,cands)=>{const key=x=>JSON.stringify(x),seen=new Set([key(ok)]),out=[];for(const c of cands){if(out.length===3)break;if(!seen.has(key(c))){seen.add(key(c));out.push(c)}}return out}}};
 </script>
 <script src="data/files.js"></script>
-<script>for(const f of QUIZ_FILES)document.write(`<script src="data/${f}.js"><\/script>`)</script>
 <script>
 const T={
  it:{title:"Quiz Unicam",pick:"Scegli una materia",questions:"domande",mastery:"padronanza",level:"Livello",lv:["Tutti","Facile","Medio","Difficile"],year:"anno",semester:"semestre",unassigned:"Altre materie",plan:"Piano UNICAM 2026/2027",sources:"Materiali e prove d’esame",hubBy:"di",
@@ -212,21 +211,49 @@ const T={
   bySection:"Per sezione",go:"Vai a ripassare",open:"apri gli appunti",wrongList:"Le tue risposte sbagliate",yours:"La tua risposta",
   back:"Materie",again:"Nuovo test",redoErr:"Rifai gli errori",ready:"Ottimo! Puoi passare al livello",stay:"Ripassa e riprova questo livello prima di salire.",
   allLv:"Hai padroneggiato tutti i livelli di questa sezione.",hintsUsed:"suggerimenti usati",reset:"Azzera i progressi",resetQ:"Azzerare i progressi di questa materia?",
-  sec:"Sezione",acc:"esatte",of:"su",keys:"Tasti: 1–4 rispondi · H suggerimento · Invio avanti",excellent:"Perfetto, nessun errore!",why:"Perché:",abbr:"Sigle",notes:"Appunti",prev:"Indietro",nextSec:"Avanti",close:"Chiudi",section:"Sezione",explain:"Non ho capito — spiegami l'argomento",quit:"Esci"},
+  sec:"Sezione",acc:"esatte",of:"su",keys:"Tasti: 1–4 rispondi · H suggerimento · Invio avanti",excellent:"Perfetto, nessun errore!",why:"Perché:",abbr:"Sigle",notes:"Appunti",prev:"Indietro",nextSec:"Avanti",close:"Chiudi",section:"Sezione",explain:"Non ho capito — spiegami l'argomento",quit:"Esci",
+  transfer:"Trasferisci il progresso al sito",importProgress:"Importa il progresso",localProgress:"Risposte salvate in questa copia",imported:"Progresso importato. Risposte salvate",badProgress:"Il trasferimento del progresso non è riuscito."},
  ru:{title:"Квиз Unicam",pick:"Выбери предмет",questions:"вопросов",mastery:"освоено",level:"Уровень",lv:["Все","Лёгкий","Средний","Сложный"],year:"курс",semester:"семестр",unassigned:"Другие предметы",plan:"Учебный план UNICAM 2026/2027",sources:"Материалы и прошлые экзамены",hubBy:"автор каталога —",
   count:"Сколько вопросов",start:"Начать тест",errors:"Повторить ошибки",noErr:"Ошибок для повторения нет 🎉",weak:"Что повторить",noWeak:"Пока мало данных — пройди пару тестов.",
   hint:"Подсказка",next:"Дальше",finish:"Итоги",correct:"Верно!",wrong:"Неверно.",answer:"Правильный ответ",result:"Результат",
   bySection:"По разделам",go:"Иди повтори",open:"открыть конспект",wrongList:"Твои ошибки",yours:"Твой ответ",
   back:"Предметы",again:"Новый тест",redoErr:"Перерешать ошибки",ready:"Отлично! Можно переходить на уровень",stay:"Повтори разделы и пройди этот уровень ещё раз.",
   allLv:"Все уровни этого раздела освоены.",hintsUsed:"подсказок использовано",reset:"Сбросить прогресс",resetQ:"Сбросить прогресс по этому предмету?",
-  sec:"Раздел",acc:"верно",of:"из",keys:"Клавиши: 1–4 ответ · H подсказка · Enter дальше",excellent:"Идеально, ни одной ошибки!",why:"Почему:",abbr:"Сокращения",notes:"Конспект",prev:"Назад",nextSec:"Дальше",close:"Закрыть",section:"Раздел",explain:"Не понял — объясни тему",quit:"Выйти"}};
+  sec:"Раздел",acc:"верно",of:"из",keys:"Клавиши: 1–4 ответ · H подсказка · Enter дальше",excellent:"Идеально, ни одной ошибки!",why:"Почему:",abbr:"Сокращения",notes:"Конспект",prev:"Назад",nextSec:"Дальше",close:"Закрыть",section:"Раздел",explain:"Не понял — объясни тему",quit:"Выйти",
+  transfer:"Перенести прогресс на сайт",importProgress:"Импортировать прогресс",localProgress:"Вопросов с ответами в этой копии",imported:"Прогресс перенесён. Вопросов с ответами",badProgress:"Перенос прогресса не удался."}};
 
 // question tuple: [section, level, q_it, q_ru, [correct, wrong, wrong, wrong], hint_it, hint_ru, expl_it, expl_ru, optional options_ru]
 const S={lang:"it",stats:{},prefs:{}};
-try{S.lang=localStorage.getItem("uq-lang")||"it";S.stats=JSON.parse(localStorage.getItem("uq-stats")||"{}");S.prefs=JSON.parse(localStorage.getItem("uq-prefs")||"{}")}catch(e){}
-const save=()=>{try{localStorage.setItem("uq-stats",JSON.stringify(S.stats));localStorage.setItem("uq-prefs",JSON.stringify(S.prefs));localStorage.setItem("uq-lang",S.lang)}catch(e){}};
+const validLang=lang=>lang==="it"||lang==="ru";
+const saved=key=>{try{return localStorage.getItem(key)}catch{return null}};
+const parse=value=>{try{return JSON.parse(value)}catch{return null}};
+const record=value=>value&&typeof value==="object"&&!Array.isArray(value)?value:{};
+const save=()=>{try{localStorage.setItem("uq-stats",JSON.stringify(S.stats));localStorage.setItem("uq-prefs",JSON.stringify(S.prefs));localStorage.setItem("uq-lang",S.lang);return true}catch{return false}};
 const t=k=>T[S.lang][k];
 const localWord=location.protocol==="file:";
+const site="https://yehorss.github.io/uniappunti-quiz/";
+let incoming,transferResult;
+
+function readProgress(data){
+ const subjects=new Map(QUIZ.subjects.map(s=>[s.id,s.q.length]));
+ const stats=Object.entries(record(data?.stats)).filter(([key,value])=>{
+  const [id,index,...rest]=key.split(":");
+  return !rest.length&&/^\d+$/.test(index)&&+index<subjects.get(id)&&(value?.last===0||value?.last===1);
+ }).map(([key,v])=>[key,{last:v.last,c:Number.isSafeInteger(v.c)&&v.c>0?v.c:0,w:Number.isSafeInteger(v.w)&&v.w>0?v.w:0}]);
+ const prefs=Object.entries(record(data?.prefs)).filter(([key,p])=>subjects.has(key)&&[0,1,2,3].includes(p?.lv)&&Number.isInteger(p.n)&&p.n>=1&&p.n<=30).map(([key,p])=>[key,{lv:p.lv,n:p.n}]);
+ return {lang:validLang(data?.lang)?data.lang:undefined,stats:Object.fromEntries(stats),prefs:Object.fromEntries(prefs)};
+}
+
+function importProgress(){
+ if(!incoming)return;
+ const previous={lang:S.lang,stats:S.stats,prefs:S.prefs};
+ if(!validLang(saved("uq-lang"))&&incoming.lang)S.lang=incoming.lang;
+ S.stats={...incoming.stats,...S.stats};
+ S.prefs={...incoming.prefs,...S.prefs};
+ if(save()){transferResult="imported";incoming=null}
+ else{Object.assign(S,previous);transferResult="badProgress"}
+ header();render();
+}
 // Compulsory courses in the L-INFR plan for entrants in 2026/2027.
 const studyPlan=[[["prog"],["arch","fi","ps"]],[["asd","reti","so"],["bd","mp","ro"]],[["sw","lc","pap"],[]]];
 const planUrl="https://unicam.coursecatalogue.cineca.it/corsi/2026/10028?codicione=0430206203100001";
@@ -316,6 +343,12 @@ function home(){
  $.innerHTML=`<h2>${t("pick")}</h2>`+studyPlan.map((semesters,year)=>`<section class="year"><h3>${ordinal(year+1)} ${t("year")}</h3>${semesters.map((ids,index)=>ids.length?`<section class="semester"><h4>${ordinal(index+1)} ${t("semester")}</h4>${grid(ids)}</section>`:"").join("")}</section>`).join("")+
   (other.length?`<section class="year"><h3>${t("unassigned")}</h3>${grid(other)}</section>`:"")+
   `<footer class="sources muted"><a href="${planUrl}">${t("plan")}</a><br>${t("sources")} <a href="https://onlycam.it/">OnlyCam / UNICAM Hub</a> (${t("hubBy")} <a href="https://alessandrocalista.it/">Alessandro Maria Calista</a>)</footer>`;
+ const count=Object.keys(S.stats).length;
+ if(localWord)$.insertAdjacentHTML("afterbegin",`<p class="row"><button id="transfer" ${count?"":"disabled"}>${t("transfer")}</button><span class="muted">${t("localProgress")}: ${count}</span></p>`);
+ if(incoming)$.insertAdjacentHTML("afterbegin",`<p class="row"><button id="import-progress" class="primary">${t("importProgress")} (${Object.keys(incoming.stats).length})</button></p>`);
+ if(transferResult)$.insertAdjacentHTML("afterbegin",`<p role="status">${t(transferResult)}${transferResult==="imported"?`: ${count}`:""}</p>`);
+ $.querySelector("#transfer")?.addEventListener("click",()=>{location.href=site+"?transfer=1#progress="+encodeURIComponent(JSON.stringify({lang:S.lang,stats:S.stats,prefs:S.prefs}))});
+ $.querySelector("#import-progress")?.addEventListener("click",importProgress);
  $.querySelectorAll(".subj").forEach(b=>b.onclick=()=>{S.subj=subjects.get(b.dataset.id);S.view="subject";render()});
 }
 
@@ -409,7 +442,28 @@ function result(){
  $.querySelector("#back").onclick=()=>{S.view="home";render()};
 }
 
-header();render();
+async function start(){
+ try{
+  await Promise.all(QUIZ_FILES.map(file=>new Promise((resolve,reject)=>{
+   const script=document.createElement("script");script.async=false;script.src=`data/${file}.js`;
+   script.onload=resolve;script.onerror=()=>reject(new Error(file));document.head.append(script);
+  })));
+  if(studyPlan.flat(2).some(id=>!QUIZ.subjects.some(s=>s.id===id)))throw new Error("Incomplete quiz data");
+  const progress=readProgress({lang:saved("uq-lang"),stats:parse(saved("uq-stats")),prefs:parse(saved("uq-prefs"))});
+  Object.assign(S,progress,{lang:progress.lang||"it"});
+  if(location.href.startsWith(site)&&location.hash.startsWith("#progress=")){
+   try{incoming=readProgress(parse(decodeURIComponent(location.hash.slice(10))))}catch{}
+   if(!incoming||!Object.keys(incoming.stats).length){incoming=null;transferResult="badProgress"}
+   history.replaceState(null,"",location.pathname+location.search);
+  }
+  header();render();
+ }catch(error){
+  console.error(error);
+  $.innerHTML='<p role="alert">Impossibile caricare il quiz. / Квиз не загрузился.</p><button id="retry">Riprova / Повторить</button>';
+  document.getElementById("retry").onclick=()=>location.reload();
+ }
+}
+start();
 </script>
 </body>
 </html>
