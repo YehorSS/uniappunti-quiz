@@ -341,7 +341,8 @@ function home(){
  const grid=ids=>`<div class="grid">${ids.map(id=>{const s=subjects.get(id),a=acc(qs(s)),p=Math.round(100*a.ok/a.tot);
   return `<button class="subj card" data-id="${id}"><b>${esc(s.name)}</b><span class="muted">${a.tot} ${t("questions")} · ${p}% ${t("mastery")}</span><div class="bar"><i style="width:${p}%"></i></div></button>`}).join("")}</div>`;
  const placed=new Set(studyPlan.flat(2)),other=QUIZ.subjects.filter(s=>!placed.has(s.id)).map(s=>s.id);
- $.innerHTML=`<h2>${t("pick")}</h2>`+studyPlan.map((semesters,year)=>`<section class="year"><h3>${ordinal(year+1)} ${t("year")}</h3>${semesters.map((ids,index)=>ids.length?`<section class="semester"><h4>${ordinal(index+1)} ${t("semester")}</h4>${grid(ids)}</section>`:"").join("")}</section>`).join("")+
+ const practiceTitle=S.lang==="ru"?"Практика программирования":"Pratica di programmazione";
+ $.innerHTML=`<div class="card" style="margin-bottom:20px"><a href="practice.html"><b>${practiceTitle}</b></a><p class="muted" style="margin:4px 0 0">Java · Rust · C++</p></div><h2>${t("pick")}</h2>`+studyPlan.map((semesters,year)=>`<section class="year"><h3>${ordinal(year+1)} ${t("year")}</h3>${semesters.map((ids,index)=>ids.length?`<section class="semester"><h4>${ordinal(index+1)} ${t("semester")}</h4>${grid(ids)}</section>`:"").join("")}</section>`).join("")+
   (other.length?`<section class="year"><h3>${t("unassigned")}</h3>${grid(other)}</section>`:"")+
   `<footer class="sources muted"><a href="${planUrl}">${t("plan")}</a><br>${t("sources")} <a href="https://onlycam.it/">OnlyCam / UNICAM Hub</a> (${t("hubBy")} <a href="https://alessandrocalista.it/">Alessandro Maria Calista</a>)</footer>`;
  const count=Object.keys(S.stats).length;

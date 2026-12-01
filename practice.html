@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pratica di programmazione · Quiz Unicam</title>
+<style>
+:root{color-scheme:light dark;--bg:#edf3f7;--panel:#fff;--text:#17283b;--muted:#4e6175;--line:#c9d7e2;--accent:#14624b;--wash:#e0f3e8;--error:#912c3a;--error-bg:#fcebf0}
+@media(prefers-color-scheme:dark){:root{--bg:#111a23;--panel:#1a2936;--text:#eef6fa;--muted:#b3c5d5;--line:#415365;--accent:#87e0b5;--wash:#214235;--error:#ffaab8;--error-bg:#452631}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+header,main{max-width:760px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+a{color:var(--accent)}
+button,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+button{cursor:pointer;min-height:44px}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:hover:enabled{border-color:var(--accent)}
+button:disabled{cursor:default}
+.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.tabs [aria-pressed=true]{color:var(--accent);border-color:var(--accent);font-weight:700;background:var(--wash)}
+h1{font-size:clamp(25px,6vw,36px);line-height:1.15;margin:0 0 10px}
+h2{font-size:20px;margin:0 0 8px}
+p{margin:0 0 12px}
+.muted,small{color:var(--muted)}
+.track{padding:0;list-style:none;display:grid;gap:9px}
+.track button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:11px 14px}
+.track button:disabled{background:transparent;color:var(--muted)}
+.badge{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--wash);color:var(--accent);font-weight:700}
+.track small{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,4vw,25px)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+progress{display:block;width:100%;height:12px;accent-color:var(--accent);margin-bottom:14px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;tab-size:4}
+code{font: .95em/1.55 ui-monospace,Consolas,monospace}
+textarea{display:block;width:100%;resize:vertical;margin:5px 0 12px;font-family:ui-monospace,Consolas,monospace}
+.selected{background:var(--wash);border-color:var(--accent)}
+.feedback{margin:14px 0;padding:12px;border-radius:10px;background:var(--wash)}
+.feedback.bad{background:var(--error-bg);color:var(--error)}
+.feedback p:last-child{margin:0}
+.feedback[hidden]{display:none}
+.exit{margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><a id="back" href="index.html">← Quiz Unicam</a><button type="button" id="language" aria-label="Lingua / Язык">Русский</button></header>
+<main id="practice"></main>
+<noscript>Attiva JavaScript per aprire gli esercizi. / Включи JavaScript для упражнений.</noscript>
+<script src="data/practice-lessons.js"></script>
+<script src="data/practice.js"></script>
+</body>
+</html>
