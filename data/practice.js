@@ -12,7 +12,11 @@
       answer: "Твой ответ", check: "Проверить", next: "Дальше", retry: "Попробовать ещё раз",
       correct: "Верно!", wrong: "Пока нет", reveal: "Показать решение", solution: "Решение",
       finish: "Урок пройден!", repeat: "В этом уроке есть разобранные ответы. Пройди его ещё раз, чтобы открыть следующий.",
-      noNext: "Все уроки этой дорожки пройдены.", replay: "Повторить урок", empty: "(ничего)"
+      noNext: "Все уроки этой дорожки пройдены.", replay: "Повторить урок", empty: "(ничего)",
+      guide: "Как решать", example: "Пример с разбором", printed: "Что получится",
+      startCore: "К заданиям урока", practice: "Дополнительная практика", set: "Набор",
+      startSet: "Начать тренировку", practiceDone: "Тренировка завершена", repeatSet: "Повторить тренировку",
+      setsIntro: "97 задач на эту тему. Можно решать их до или после урока."
     },
     it: {
       title: "Pratica di programmazione", intro: "Scegli un linguaggio. Ogni lezione sblocca la successiva.",
@@ -22,7 +26,11 @@
       answer: "La tua risposta", check: "Verifica", next: "Avanti", retry: "Riprova",
       correct: "Esatto!", wrong: "Non ancora", reveal: "Mostra la soluzione", solution: "Soluzione",
       finish: "Lezione completata!", repeat: "Hai consultato delle soluzioni. Ripeti la lezione per sbloccare la successiva.",
-      noNext: "Hai completato tutte le lezioni di questo percorso.", replay: "Ripeti la lezione", empty: "(vuoto)"
+      noNext: "Hai completato tutte le lezioni di questo percorso.", replay: "Ripeti la lezione", empty: "(vuoto)",
+      guide: "Come si risolve", example: "Esempio svolto", printed: "Risultato",
+      startCore: "Agli esercizi della lezione", practice: "Pratica aggiuntiva", set: "Gruppo",
+      startSet: "Inizia la pratica", practiceDone: "Pratica terminata", repeatSet: "Ripeti la pratica",
+      setsIntro: "97 esercizi sul tema. Puoi risolverli prima o dopo la lezione."
     }
   };
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -36,6 +44,8 @@
   let lang = read("uq-lang") === "ru" ? "ru" : "it";
   let selected = "java";
   let run = null;
+  const coreSize = 3;
+  const setSize = 10;
   const t = key => words[lang][key];
   const bilingual = (ru, it) => lang === "ru" ? ru : it;
   const escape = value => String(value).replace(/[&<>"']/g, c => ({
@@ -50,8 +60,19 @@
   }
   function start(index) {
     if (index > progress[selected] || !courses[selected][index]) return;
-    run = { index, step: 0, revealed: false, state: "", value: "", choice: null };
+    run = { index, guide: true, offset: 0 };
+    render();
+    panel.querySelector("h1").focus();
+  }
+  function begin(offset) {
+    const exercises = courses[selected][run.index][4];
+    if (!Number.isInteger(offset) || offset < 0 || offset >= exercises.length) return;
+    Object.assign(run, {
+      guide: false, offset, step: offset, revealed: false,
+      end: offset === 0 ? coreSize : Math.min(offset + setSize, exercises.length)
+    });
     prepare();
+    panel.querySelector("h1").focus();
   }
   function prepare() {
     const answers = courses[selected][run.index][4][run.step][2];
@@ -65,16 +86,18 @@
     document.documentElement.lang = lang;
     document.title = t("title") + " · Quiz Unicam";
     language.textContent = bilingual("Italiano", "Русский");
-    if (run) renderLesson();
+    if (run?.guide) renderGuide();
+    else if (run) renderLesson();
     else renderTrack();
   }
   function renderTrack() {
     const lessons = courses[selected];
     const done = progress[selected];
+    const count = lessons.reduce((sum, lesson) => sum + lesson[4].length, 0);
     panel.innerHTML = `<h1>${t("title")}</h1><p class="muted">${t("intro")}</p>
       <div class="tabs">${Object.entries(names).map(([id, name]) =>
         `<button data-course="${id}" aria-pressed="${id === selected}">${name}</button>`).join("")}</div>
-      <h2>${names[selected]}</h2><p>${t("completed")} ${done}/${lessons.length}</p>
+      <h2>${names[selected]}</h2><p>${t("completed")} ${done}/${lessons.length} · ${count} ${bilingual("заданий", "esercizi")}</p>
       <progress value="${done}" max="${lessons.length}" aria-label="${t("completed")}"></progress>
       <ol class="track">${lessons.map(([ru, it], i) => `<li><button data-lesson="${i}" ${i > done ? "disabled" : ""}>
         <span class="badge" aria-hidden="true">${i < done ? "✓" : i + 1}</span>
@@ -93,19 +116,44 @@
     render();
     panel.querySelector(`[data-lesson="${index}"]`)?.focus();
   }
+  function renderGuide() {
+    const [ru, it, tipRu, tipIt, exercises] = courses[selected][run.index];
+    const [code, steps, result] = window.PRACTICE_GUIDES[selected][run.index];
+    const sets = [];
+    for (let offset = coreSize; offset < exercises.length; offset += setSize) {
+      const end = Math.min(offset + setSize, exercises.length);
+      sets.push(`<option value="${offset}">${offset - coreSize + 1}–${end - coreSize}</option>`);
+    }
+    panel.innerHTML = `<button class="exit" id="leave">← ${t("back")}</button>
+      <section class="card"><h1 tabindex="-1">${names[selected]} · ${escape(bilingual(ru, it))}</h1>
+      <h2>${t("guide")}</h2><p>${escape(bilingual(tipRu, tipIt))}</p>
+      <h2>${t("example")}</h2><pre><code>${escape(code)}</code></pre>
+      <ol class="guide-steps">${steps.map(step => `<li>${escape(bilingual(...step))}</li>`).join("")}</ol>
+      <p><b>${t("printed")}</b></p><pre><code>${escape(result)}</code></pre>
+      <button id="begin" class="primary">${t("startCore")}</button>
+      <div class="practice-options"><h2>${t("practice")}</h2><p>${t("setsIntro")}</p>
+      <div class="row"><label for="practice-set">${t("set")}</label>
+      <select id="practice-set">${sets.join("")}</select><button id="drill">${t("startSet")}</button></div></div></section>`;
+    panel.querySelector("#leave").onclick = goBack;
+    panel.querySelector("#begin").onclick = () => begin(0);
+    panel.querySelector("#drill").onclick = () => begin(Number(panel.querySelector("#practice-set").value));
+  }
   function renderLesson() {
     const [ru, it, tipRu, tipIt, exercises] = courses[selected][run.index];
     const title = escape(bilingual(ru, it));
-    if (run.step === exercises.length) {
+    if (run.step === run.end) {
       const successor = run.index + 1;
-      const canContinue = successor < courses[selected].length && progress[selected] >= successor;
-      panel.innerHTML = `<section class="card"><h1 tabindex="-1">${t(run.revealed ? "solution" : "finish")}</h1>
-        <p>${run.revealed ? t("repeat") : successor === courses[selected].length ? t("noNext") : title}</p>
+      const drill = run.offset > 0;
+      const canContinue = !drill && successor < courses[selected].length && progress[selected] >= successor;
+      panel.innerHTML = `<section class="card"><h1 tabindex="-1">${t(drill ? "practiceDone" : run.revealed ? "solution" : "finish")}</h1>
+        <p>${drill ? title : run.revealed ? t("repeat") : successor === courses[selected].length ? t("noNext") : title}</p>
         <div class="row"><button id="leave">${t("back")}</button>
-        <button id="restart">${t("replay")}</button>
+        <button id="restart">${t(drill ? "repeatSet" : "replay")}</button>
+        ${drill && run.end < exercises.length ? `<button id="next-set" class="primary">${t("next")}</button>` : ""}
         ${canContinue ? `<button id="successor" class="primary">${t("next")}</button>` : ""}</div></section>`;
       panel.querySelector("#leave").onclick = goBack;
-      panel.querySelector("#restart").onclick = () => start(run.index);
+      panel.querySelector("#restart").onclick = () => begin(run.offset);
+      panel.querySelector("#next-set")?.addEventListener("click", () => begin(run.end));
       panel.querySelector("#successor")?.addEventListener("click", () => start(successor));
       panel.querySelector("h1").focus();
       return;
@@ -117,8 +165,8 @@
     panel.innerHTML = `<button class="exit" id="leave">← ${t("back")}</button>
       <section class="card">
       <h1 tabindex="-1">${names[selected]} · ${title}</h1>
-      <p class="muted">${run.step + 1}/${exercises.length}</p>
-      <progress value="${run.step + Number(resolved)}" max="${exercises.length}" aria-label="${t("completed")}"></progress>
+      <p class="muted">${run.step - run.offset + 1}/${run.end - run.offset}</p>
+      <progress value="${run.step - run.offset + Number(resolved)}" max="${run.end - run.offset}" aria-label="${t("completed")}"></progress>
       <p>${escape(bilingual(tipRu, tipIt))}</p>
       <h2>${t(kind)}</h2>${aim ? `<p>${escape(aim)}</p>` : ""}<pre><code>${escape(code)}</code></pre>
       <form><div class="row">${choice ? run.order.map(i => `<button type="button" data-choice="${i}"
@@ -163,12 +211,12 @@
     });
     panel.querySelector("#next")?.addEventListener("click", () => {
       run.step++;
-      if (run.step < exercises.length) {
+      if (run.step < run.end) {
         prepare();
         panel.querySelector("h2").setAttribute("tabindex", "-1");
         panel.querySelector("h2").focus();
       } else {
-        if (!run.revealed && progress[selected] === run.index) {
+        if (run.offset === 0 && !run.revealed && progress[selected] === run.index) {
           progress[selected]++;
           write("uq-practice-progress", JSON.stringify(progress));
         }

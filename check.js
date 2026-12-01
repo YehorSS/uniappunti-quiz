@@ -33,4 +33,20 @@ for(const[id,secs]of Object.entries(V.at))for(const[n,hooks]of Object.entries(se
 const avg=a=>a.reduce((x,y)=>x+y)/a.length,ps=[{a:0,b:8},{a:1,b:4},{a:2,b:9},{a:3,b:5}],R=[98,183,37,122,14,124,65,67];
 [["fcfs",8.75],["sjf",7.75],["srtf",6.5],["rr",11.75]].forEach(([g,x])=>{if(avg(V.w._sim(ps,g,4).wait)!==x)vbad("scheduling "+g)});
 if(V.w._disk(53,R,"fcfs").tot!==640||V.w._disk(53,R,"sstf").tot!==236)vbad("disk");
+
+const practice={window:{}};
+for(const name of ["practice-lessons","practice-guides","practice-drills"]){
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,"data",name+".js"),"utf8"),practice,{filename:name});
+}
+const {PRACTICE_LESSONS,PRACTICE_GUIDES}=practice.window;
+for(const id of ["java","rust","cpp"]){
+ const lessons=PRACTICE_LESSONS[id], exercises=lessons.flatMap(lesson=>lesson[4]);
+ const guides=PRACTICE_GUIDES[id];
+ if(lessons.length!==5||guides.length!==lessons.length||
+    guides.some(([code,steps,answer])=>!code||!answer||!steps.length||steps.some(([ru,it])=>!ru||!it))||
+    lessons.some(lesson=>lesson[4].length!==100)||new Set(exercises.map(q=>q[1])).size!==500||
+    exercises.some(([kind,code,answers,ru,it])=>!["output","fill","choice"].includes(kind)||!code||!answers[0]||!ru||!it)){
+  bad++;console.log("✗ practice "+id);
+ }else console.log(id+": 500 practice exercises");
+}
 console.log(bad?`${bad} errors`:"OK");process.exit(bad?1:0);
