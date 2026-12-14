@@ -22,7 +22,8 @@ times(52,t=>{const L=lp(),c=[int(1,5),int(1,5)],val=p=>c[0]*p[0]+c[1]*p[1],vals=
  add(1,askPt?3:2,`max ${lin(c[0],c[1])} s.a. ${L.txt}. ${askPt?"In quale vertice si trova l'ottimo?":"Valore ottimo?"}`,`max ${lin(c[0],c[1])} при ${L.txt}. ${askPt?"В какой вершине оптимум?":"Оптимальное значение?"}`,ok,
   askPt?wrongs(ok,L.V.filter((_,i)=>i!==bi).map(P).concat(["(0, 0)",P([L.V[bi][1],L.V[bi][0]]),P([L.V[bi][0]+1,L.V[bi][1]]),P([L.V[bi][0],L.V[bi][1]+1]),P([L.V[bi][0]+1,L.V[bi][1]+1])])):wrongs(ok,vals.filter((_,i)=>i!==bi).map(f2).concat([f2(best+1),f2(best-1),f2(best*2)])),
   `L'ottimo è in un vertice: calcola l'obiettivo in ognuno.`,`Оптимум в вершине: посчитай цель в каждой.`,
-  `Vertici (intersezioni ammissibili delle rette di bordo) e valori: ${tab}.\nIl massimo è ${f2(best)} in ${P(L.V[bi])}.`,`Вершины (допустимые пересечения граничных прямых) и значения: ${tab}.\nМаксимум ${f2(best)} в ${P(L.V[bi])}.`)});
+  `1) Metodo grafico: si trasformano i vincoli in equazioni di rette e si trovano le intersezioni che rispettano tutti i vincoli (i vertici del poligono ammissibile).\n2) Si sostituisce ogni vertice nell'obiettivo ${lin(c[0],c[1])}: ${tab}.\n3) Il massimo è ${f2(best)} nel vertice ${P(L.V[bi])}.`,
+  `1) Как решать на бумаге: заменяем знаки ≤ на =, находим точки пересечения пар прямых и оставляем только те, что не нарушают остальные ограничения (это вершины допустимой области).\n2) Подставляем каждую вершину в целевую функцию ${lin(c[0],c[1])}: ${tab}.\n3) Максимум равен ${f2(best)} в вершине ${P(L.V[bi])}.`)});
 // ---- classify a point
 const KIND={v:["Vertice","Вершина"],e:["Sul bordo ma non vertice","На границе, но не вершина"],i:["Interno (nessun vincolo attivo)","Внутренняя (активных нет)"],n:["Non ammissibile","Недопустима"]};
 times(38,t=>{const L=lp();if(L.V.length<3)return;const kind=["v","e","i","n"][t%4];let p;
@@ -40,14 +41,17 @@ times(38,t=>{const L=lp();if(L.V.length<3)return;const kind=["v","e","i","n"][t%
 // ---- determinants
 times(12,()=>{const a=int(-5,5),b=int(-5,5),c=int(-5,5),d=int(-5,5),ok=a*d-b*c;
  add(8,1,`Determinante di |${a} ${b}; ${c} ${d}|?`,`Определитель |${a} ${b}; ${c} ${d}|?`,ok,num(ok,[a*d+b*c,a*b-c*d,a*c-b*d,b*c-a*d].filter(x=>x!==ok)),`ad − bc.`,`ad − bc.`,
-  `${a}·${d} − (${b})·(${c}) = ${a*d} − (${b*c}) = ${ok}.`,`${a}·${d} − (${b})·(${c}) = ${a*d} − (${b*c}) = ${ok}.`)});
+  `Formula 2×2: det = ad − bc (diagonale principale meno secondaria).\n${a}·${d} − (${b})·(${c}) = ${a*d} − (${b*c}) = ${ok}.`,
+  `Формула для матрицы 2×2: det = a·d − b·c (главная диагональ минус побочная).\n${a}·${d} − (${b})·(${c}) = ${a*d} − (${b*c}) = ${ok}.`)});
 times(16,()=>{const M=Array.from({length:3},()=>Array.from({length:3},()=>int(-3,3))),[[a,b,c],[d,e,f],[g,h,i]]=M,t1=e*i-f*h,t2=d*i-f*g,t3=d*h-e*g,ok=a*t1-b*t2+c*t3;
  add(8,2,`Determinante di |${M.map(rw=>rw.join(" ")).join("; ")}|?`,`Определитель |${M.map(rw=>rw.join(" ")).join("; ")}|?`,ok,num(ok,[a*t1+b*t2+c*t3,-ok,a*t1-b*t2-c*t3].filter(x=>x!==ok)),
   `Sviluppo sulla prima riga con segni + − +.`,`Разложение по первой строке со знаками + − +.`,
   `${a}·(${e}·${i} − ${f}·${h}) − ${b}·(${d}·${i} − ${f}·${g}) + ${c}·(${d}·${h} − ${e}·${g})\n= ${a}·${t1} − ${b}·${t2} + ${c}·${t3} = ${ok}.`,`${a}·(${e}·${i} − ${f}·${h}) − ${b}·(${d}·${i} − ${f}·${g}) + ${c}·(${d}·${h} − ${e}·${g})\n= ${a}·${t1} − ${b}·${t2} + ${c}·${t3} = ${ok}.`)});
 times(8,()=>{const u=[int(-3,3),int(-3,3),int(-3,3)],v=[int(-4,4),int(-4,4),int(-4,4)],ok=u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
  add(8,1,`Prodotto scalare (${u.join(", ")}) · (${v.join(", ")})?`,`Скалярное произведение (${u.join(", ")}) · (${v.join(", ")})?`,ok,num(ok,[u[0]*v[0],u[0]+v[0]+u[1]+v[1]+u[2]+v[2]].filter(x=>x!==ok)),
-  `Moltiplica componente per componente e somma.`,`Перемножь по компонентам и сложи.`,`${u.map((x,k)=>`${x}·${v[k]}`).join(" + ")} = ${ok}.`,`${u.map((x,k)=>`${x}·${v[k]}`).join(" + ")} = ${ok}.`)});
+  `Moltiplica componente per componente e somma.`,`Перемножь по компонентам и сложи.`,
+  `Si moltiplicano le componenti nella stessa posizione e si sommano i prodotti:\n${u.map((x,k)=>`(${x})·(${v[k]})`).join(" + ")} = ${u.map((x,k)=>x*v[k]).join(" + ")} = ${ok}.`,
+  `Перемножаем координаты на одинаковых позициях и складываем результаты:\n${u.map((x,k)=>`(${x})·(${v[k]})`).join(" + ")} = ${u.map((x,k)=>x*v[k]).join(" + ")} = ${ok}.`)});
 
 // ---- standard form
 times(16,t=>{const a=int(1,4),b=pick([-3,-2,-1,1,2,3]),rr=int(-6,6),op=pick(["≤","≥"]);if(rr===0)return;
@@ -91,18 +95,20 @@ times(30,t=>{let B,xB,A;for(;;){A=[[int(-2,3),int(-2,3),int(-2,3),int(-2,3)],[in
  if(t%2===0)add(3,3,`${head} Soluzione di base?`,`${head} Базисное решение?`,`(${x.join(", ")})`,
   wrongs(`(${x.join(", ")})`,[`(${[...x].reverse().join(", ")})`,`(${x.map(v=>-v).join(", ")})`,(()=>{const y=[0,0,0,0];y[B[0]]=xB[1];y[B[1]]=xB[0];return `(${y.join(", ")})`})(),`(${b[0]}, ${b[1]}, 0, 0)`,`(${x.map((v,k)=>k===B[0]?v+1:v).join(", ")})`]),
   `Fuori base = 0, risolvi il sistema 2×2.`,`Небазисные = 0, реши систему 2×2.`,
-  `x fuori base = 0. Sistema: ${sys} → x${B[0]+1} = ${xB[0]}, x${B[1]+1} = ${xB[1]}.\nx = (${x.join(", ")}): ${status}.`,`Небазисные = 0. Система: ${sys} → x${B[0]+1} = ${xB[0]}, x${B[1]+1} = ${xB[1]}.\nx = (${x.join(", ")}): ${stR}.`);
+  `1) Le variabili fuori dalla base B = {${B[0]+1}, ${B[1]+1}} si pongono subito uguali a 0.\n2) Restano solo le colonne della base → sistema 2×2: ${sys}.\n3) Risolvendo: x${B[0]+1} = ${xB[0]}, x${B[1]+1} = ${xB[1]} → x = (${x.join(", ")}) (${status}).`,
+  `1) Переменные, которые НЕ входят в базу B = {${B[0]+1}, ${B[1]+1}}, сразу приравниваем к 0.\n2) Берём из матрицы A только столбцы из B — получаем обычную систему 2×2: ${sys}.\n3) Решаем систему: x${B[0]+1} = ${xB[0]}, x${B[1]+1} = ${xB[1]} → x = (${x.join(", ")}) (${stR}).`);
  else add(3,3,`${head} La soluzione di base è…`,`${head} Базисное решение…`,status,["non ammissibile","ammissibile e degenere","ammissibile, non degenere","base non valida (det B = 0)"].filter(s=>s!==status),
   `Risolvi e guarda segni e zeri delle variabili di base.`,`Реши и посмотри на знаки и нули базисных.`,
-  `Sistema: ${sys} → x${B[0]+1} = ${xB[0]}, x${B[1]+1} = ${xB[1]}. ${!adm?"Una variabile di base è negativa → non ammissibile.":deg?"Tutte ≥ 0 e una di base vale 0 → degenere.":"Tutte > 0 → ammissibile, non degenere."}`,
-  `Система: ${sys} → x${B[0]+1} = ${xB[0]}, x${B[1]+1} = ${xB[1]}. ${!adm?"Базисная отрицательна → недопустимое.":deg?"Все ≥ 0, и базисная равна 0 → вырожденное.":"Все > 0 → допустимое, невырожденное."}`,
+  `1) Fuori base = 0; sistema 2×2 sulle colonne di B: ${sys} → x${B[0]+1} = ${xB[0]}, x${B[1]+1} = ${xB[1]}.\n2) ${!adm?"Almeno una variabile di base è < 0 → soluzione non ammissibile.":deg?"Tutte sono ≥ 0, ma almeno una variabile di base vale 0 → ammissibile e degenere.":"Tutte le variabili di base sono strettamente > 0 → ammissibile, non degenere."}`,
+  `1) Небазисные = 0; решаем систему 2×2 по столбцам базы B: ${sys} → x${B[0]+1} = ${xB[0]}, x${B[1]+1} = ${xB[1]}.\n2) ${!adm?"Хотя бы одна базисная < 0 → решение недопустимое (нарушает x ≥ 0).":deg?"Все ≥ 0, но одна из базисных равна 0 → допустимое, но вырожденное.":"Все базисные строго > 0 → допустимое и невырожденное."}`,
   [stR,...["недопустимое","допустимое и вырожденное","допустимое, невырожденное","база негодна (det B = 0)"].filter(s=>s!==stR)])});
 
 // ---- reduced costs & optimality
 times(12,()=>{const y=[int(-3,3),int(-3,3),int(-3,3)],Aj=[int(-3,3),int(-3,3),int(-3,3)],c=int(-5,8),dot=y[0]*Aj[0]+y[1]*Aj[1]+y[2]*Aj[2],ok=c-dot;
  add(4,2,`y = (${y.join(", ")}), colonna A_j = (${Aj.join(", ")}), c_j = ${c}. Costo ridotto r_j?`,`y = (${y.join(", ")}), столбец A_j = (${Aj.join(", ")}), c_j = ${c}. Приведённая стоимость r_j?`,ok,num(ok,[c+dot,dot,dot-c].filter(x=>x!==ok)),
-  `r_j = c_j − y·A_j.`,`r_j = c_j − y·A_j.`,`y·A_j = ${y.map((v,k)=>`${v}·${Aj[k]}`).join(" + ")} = ${dot}. r_j = ${c} − (${dot}) = ${ok}.${ok<0?" Negativo: x_j conviene che entri in base.":""}`,
-  `y·A_j = ${y.map((v,k)=>`${v}·${Aj[k]}`).join(" + ")} = ${dot}. r_j = ${c} − (${dot}) = ${ok}.${ok<0?" Отрицательный: x_j выгодно ввести в базу.":""}`)});
+  `r_j = c_j − y·A_j.`,`r_j = c_j − y·A_j.`,
+  `Formula: r_j = c_j − (y · A_j).\n1) Prodotto scalare y · A_j = ${y.map((v,k)=>`(${v})·(${Aj[k]})`).join(" + ")} = ${dot}.\n2) Sottraiamo da c_j: r_j = ${c} − (${dot}) = ${ok}.${ok<0?" Poiché r_j < 0 (nel min), far entrare x_j in base migliora l'obiettivo.":" Poiché r_j ≥ 0 (nel min), x_j non migliora l'obiettivo."}`,
+  `Формула: r_j = c_j − (y · A_j).\n1) Скалярное произведение y · A_j = ${y.map((v,k)=>`(${v})·(${Aj[k]})`).join(" + ")} = ${dot}.\n2) Вычитаем из c_j: r_j = ${c} − (${dot}) = ${ok}.${ok<0?" Так как r_j < 0 (в задаче на min), ввод x_j в базу уменьшит цель.":" Так как r_j ≥ 0 (в задаче на min), ввод x_j не улучшит цель."}`)});
 times(10,()=>{const idx=distinct(3,1,6),rr=idx.map(()=>int(-3,4)),neg=idx.filter((_,k)=>rr[k]<0),ok=neg.length?`Non ottima: entra x${neg[0]}`:"Ottima";
  add(4,2,`Problema di min, base ammissibile. Costi ridotti fuori base: ${idx.map((j,k)=>`r${j} = ${rr[k]}`).join(", ")}. Conclusione (regola di Bland)?`,`Задача на min, база допустима. Приведённые стоимости вне базы: ${idx.map((j,k)=>`r${j} = ${rr[k]}`).join(", ")}. Вывод (правило Бланда)?`,ok,
   wrongs(ok,["Ottima",...idx.map(j=>`Non ottima: entra x${j}`),"Problema illimitato"]),`Tutti ≥ 0 → ottima; altrimenti entra il più piccolo indice con r < 0.`,`Все ≥ 0 → оптимальна; иначе входит наименьший номер с r < 0.`,

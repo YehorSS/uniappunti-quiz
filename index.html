@@ -58,6 +58,9 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(
 details.orig summary{cursor:pointer}
 .theory summary{cursor:pointer;font-weight:600}
 .theory div{margin-top:8px}
+.vids{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:14px}
+.vids ul{margin:6px 0 0;padding-left:18px}
+.vids li{margin:3px 0}
 .ov{position:fixed;inset:0;background:rgba(10,12,18,.5);backdrop-filter:blur(3px);z-index:10;display:flex;justify-content:center;align-items:flex-start;padding:16px;animation:ovIn .18s ease-out}
 .ovc{background:var(--card);border-radius:16px;max-width:900px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:0 24px 18px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.35);scrollbar-width:none;animation:ovUp .22s ease-out}
 .ovc::-webkit-scrollbar{display:none}
@@ -213,7 +216,8 @@ const T={
   back:"Materie",again:"Nuovo test",redoErr:"Rifai gli errori",ready:"Ottimo! Puoi passare al livello",stay:"Ripassa e riprova questo livello prima di salire.",
   allLv:"Hai padroneggiato tutti i livelli di questa sezione.",hintsUsed:"suggerimenti usati",reset:"Azzera i progressi",resetQ:"Azzerare i progressi di questa materia?",
   sec:"Sezione",acc:"esatte",of:"su",keys:"Tasti: 1–4 rispondi · H suggerimento · Invio avanti",excellent:"Perfetto, nessun errore!",why:"Perché:",abbr:"Sigle",notes:"Appunti",prev:"Indietro",nextSec:"Avanti",close:"Chiudi",section:"Sezione",explain:"Non ho capito — spiegami l'argomento",quit:"Esci",
-  transfer:"Trasferisci il progresso al sito",importProgress:"Importa il progresso",localProgress:"Risposte salvate in questa copia",imported:"Progresso importato. Risposte salvate",badProgress:"Il trasferimento del progresso non è riuscito."},
+  transfer:"Trasferisci il progresso al sito",importProgress:"Importa il progresso",localProgress:"Risposte salvate in questa copia",imported:"Progresso importato. Risposte salvate",badProgress:"Il trasferimento del progresso non è riuscito.",
+  videos:"Video su YouTube",searchYt:"Cerca spiegazione su YouTube",resources:"Video e materiali extra",onlycam:"Prove d'esame e appunti su OnlyCam"},
  ru:{title:"Квиз Unicam",pick:"Выбери предмет",questions:"вопросов",mastery:"освоено",level:"Уровень",lv:["Все","Лёгкий","Средний","Сложный"],year:"курс",semester:"семестр",unassigned:"Другие предметы",plan:"Учебный план UNICAM 2026/2027",sources:"Материалы и прошлые экзамены",hubBy:"автор каталога —",
   count:"Сколько вопросов",start:"Начать тест",errors:"Повторить ошибки",noErr:"Ошибок для повторения нет 🎉",weak:"Что повторить",noWeak:"Пока мало данных — пройди пару тестов.",
   hint:"Подсказка",next:"Дальше",finish:"Итоги",correct:"Верно!",wrong:"Неверно.",answer:"Правильный ответ",result:"Результат",
@@ -221,7 +225,8 @@ const T={
   back:"Предметы",again:"Новый тест",redoErr:"Перерешать ошибки",ready:"Отлично! Можно переходить на уровень",stay:"Повтори разделы и пройди этот уровень ещё раз.",
   allLv:"Все уровни этого раздела освоены.",hintsUsed:"подсказок использовано",reset:"Сбросить прогресс",resetQ:"Сбросить прогресс по этому предмету?",
   sec:"Раздел",acc:"верно",of:"из",keys:"Клавиши: 1–4 ответ · H подсказка · Enter дальше",excellent:"Идеально, ни одной ошибки!",why:"Почему:",abbr:"Сокращения",notes:"Конспект",prev:"Назад",nextSec:"Дальше",close:"Закрыть",section:"Раздел",explain:"Не понял — объясни тему",quit:"Выйти",
-  transfer:"Перенести прогресс на сайт",importProgress:"Импортировать прогресс",localProgress:"Вопросов с ответами в этой копии",imported:"Прогресс перенесён. Вопросов с ответами",badProgress:"Перенос прогресса не удался."}};
+  transfer:"Перенести прогресс на сайт",importProgress:"Импортировать прогресс",localProgress:"Вопросов с ответами в этой копии",imported:"Прогресс перенесён. Вопросов с ответами",badProgress:"Перенос прогресса не удался.",
+  videos:"Видео на YouTube",searchYt:"Найти видеоразбор темы на YouTube",resources:"Видеоуроки и доп. материалы",onlycam:"Прошлые экзамены и конспекты на OnlyCam"}};
 
 // question tuple: [section, level, q_it, q_ru, [correct, wrong, wrong, wrong], hint_it, hint_ru, expl_it, expl_ru, optional options_ru]
 const S={lang:"it",stats:{},prefs:{}};
@@ -278,7 +283,15 @@ function bi(pair){return S.lang==="ru"&&pair[1]?fmt(pair[1])+`<span class="orig"
 function biLong(pair){return S.lang==="ru"&&pair[1]?fmt(pair[1])+`<details class="orig"><summary>по-итальянски</summary>${fmt(pair[0],true)}</details>`:fmt(pair[0])}
 function secName(s,n){const v=s.sections[n];return `§${n} `+(S.lang==="ru"?v[1]:v[0])}
 // optional mini-lesson per section: sections[n] = [name_it, name_ru, theory_it, theory_ru]
-function theory(s,n){const v=s.sections[n];if(!v[2])return"";return `<details class="theory"><summary>📖 ${t("explain")}</summary><div>${biLong([v[2],v[3]])}</div></details>`}
+function videoLinks(s,n){
+ const V=window.QUIZ_VIDEOS?.subjects?.[s.id],ru=S.lang==="ru";
+ const list=[...(V?.sections?.[n]||[]),...(!n||!(V?.sections?.[n]?.length)?(V?.general||[]):[])];
+ const secTitle=n&&s.sections[n]?(ru?s.sections[n][1]:s.sections[n][0]):s.name;
+ const q=encodeURIComponent(`${s.name} ${secTitle} ${ru?"объяснение разбор":"spiegazione esercizi"}`);
+ const items=list.map(([tr,ti,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">▶ ${esc(ru?tr:ti)}</a></li>`).join("");
+ return `<div class="vids"><b>🎬 ${t("videos")}</b><ul>${items}<li><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">🔍 ${t("searchYt")}: «${esc(secTitle)}»</a></li></ul></div>`;
+}
+function theory(s,n){const v=s.sections[n];if(!v[2])return"";return `<details class="theory"><summary>📖 ${t("explain")}</summary><div>${biLong([v[2],v[3]])}${videoLinks(s,n)}</div></details>`}
 // abbreviations that appear in the visible text, with a short meaning (data/glossary.js)
 function abbrBox(s,texts){const G=QUIZ.glossary;if(!G)return"";const g={...G.all,...(G[s.id]||{})},txt=texts.filter(Boolean).join(" ");
  const found=Object.keys(g).filter(k=>new RegExp("(?<![\\p{L}\\p{N}])"+k.replace(/[.*+?^${}()|[\]\\/]/g,"\\$&")+"(?![\\p{L}\\p{N}])","u").test(txt));
@@ -317,7 +330,7 @@ function openNotes(s,n){const N=noteBook(s),word=localWord&&s.folder?`../${encod
  $.inert=true;document.querySelector("header").inert=true;
  const ov=document.createElement("div");ov.className="ov"+(again?" again":"");
  ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-label="${esc(N.title)}"><div class="ovh"><select aria-label="${t("section")}">${keys.map(x=>`<option value="${x}" ${x===n?"selected":""}>§${x} ${esc(N.sections[x].title)}</option>`).join("")}</select><button class="x" aria-label="${t("close")}">✕</button><i class="prog"></i></div>
- <div class="md"><h3>§${n} ${esc(sec.title)}</h3>${md(sec.md,QUIZ.viz?.at[s.id]?.[n])}</div>
+ <div class="md"><h3>§${n} ${esc(sec.title)}</h3>${md(sec.md,QUIZ.viz?.at[s.id]?.[n])}${videoLinks(s,n)}</div>
  <div class="row ovf"><button data-go="${keys[k-1]??""}" ${k>0?"":"disabled"}>← ${t("prev")}</button>${word?`<a href="${word}" target="_blank" class="muted">Word</a>`:""}<button data-go="${keys[k+1]??""}" ${k<keys.length-1?"":"disabled"}>${t("nextSec")} →</button></div></div>`;
  document.body.append(ov);const box=ov.querySelector(".ovc"),prog=ov.querySelector(".prog");box.scrollTop=0;
  ov.querySelectorAll(".vz").forEach(el=>QUIZ.viz.mount(el,S.lang==="ru"));
@@ -342,9 +355,9 @@ function home(){
   return `<button class="subj card" data-id="${id}"><b>${esc(s.name)}</b><span class="muted">${a.tot} ${t("questions")} · ${p}% ${t("mastery")}</span><div class="bar"><i style="width:${p}%"></i></div></button>`}).join("")}</div>`;
  const placed=new Set(studyPlan.flat(2)),other=QUIZ.subjects.filter(s=>!placed.has(s.id)).map(s=>s.id);
  const practiceTitle=S.lang==="ru"?"Практика программирования":"Pratica di programmazione";
- $.innerHTML=`<div class="card" style="margin-bottom:20px"><a href="practice.html?v=2"><b>${practiceTitle}</b></a><p class="muted" style="margin:4px 0 0">Java · Rust · C++</p></div><h2>${t("pick")}</h2>`+studyPlan.map((semesters,year)=>`<section class="year"><h3>${ordinal(year+1)} ${t("year")}</h3>${semesters.map((ids,index)=>ids.length?`<section class="semester"><h4>${ordinal(index+1)} ${t("semester")}</h4>${grid(ids)}</section>`:"").join("")}</section>`).join("")+
+ $.innerHTML=`<div class="card" style="margin-bottom:20px"><a href="practice.html?v=3"><b>${practiceTitle}</b></a><p class="muted" style="margin:4px 0 0">Java · Rust · C++</p></div><h2>${t("pick")}</h2>`+studyPlan.map((semesters,year)=>`<section class="year"><h3>${ordinal(year+1)} ${t("year")}</h3>${semesters.map((ids,index)=>ids.length?`<section class="semester"><h4>${ordinal(index+1)} ${t("semester")}</h4>${grid(ids)}</section>`:"").join("")}</section>`).join("")+
   (other.length?`<section class="year"><h3>${t("unassigned")}</h3>${grid(other)}</section>`:"")+
-  `<footer class="sources muted"><a href="${planUrl}">${t("plan")}</a><br>${t("sources")} <a href="https://onlycam.it/">OnlyCam / UNICAM Hub</a> (${t("hubBy")} <a href="https://alessandrocalista.it/">Alessandro Maria Calista</a>)</footer>`;
+  `<footer class="sources muted"><a href="${planUrl}">${t("plan")}</a><br>${t("sources")} <a href="https://onlycam.it/en/degree-programs/1-informatica" target="_blank" rel="noopener">OnlyCam / UNICAM Hub</a> (${t("hubBy")} <a href="https://alessandrocalista.it/" target="_blank" rel="noopener">Alessandro Maria Calista</a>)</footer>`;
  const count=Object.keys(S.stats).length;
  if(localWord)$.insertAdjacentHTML("afterbegin",`<p class="row"><button id="transfer" ${count?"":"disabled"}>${t("transfer")}</button><span class="muted">${t("localProgress")}: ${count}</span></p>`);
  if(incoming)$.insertAdjacentHTML("afterbegin",`<p class="row"><button id="import-progress" class="primary">${t("importProgress")} (${Object.keys(incoming.stats).length})</button></p>`);
@@ -370,7 +383,8 @@ function subject(){
  <div class="row" style="margin-top:18px"><button class="primary" id="go">${t("start")} (${count})</button>
  <button id="err" ${errs.length?"":"disabled"}>${errs.length?t("errors")+` (${errs.length})`:t("noErr")}</button></div></div>
  <div class="card" style="margin-top:12px"><h3 style="margin-top:0">${t("weak")}</h3>${weak.length?`<table>`+weak.map(([n,v])=>`<tr><td>${esc(secName(s,n))}<br>${notesLink(s,n)}</td><td class="n">${v.n-v.w}/${v.n} ${t("acc")}</td></tr>`).join("")+`</table>`:`<p class="muted">${t("noWeak")}</p>`}
- <div class="row" style="margin-top:12px"><button id="back">← ${t("back")}</button><button data-notes="0">📚 ${t("notes")}</button><button id="reset" class="muted">${t("reset")}</button></div></div>`;
+ <div class="row" style="margin-top:12px"><button id="back">← ${t("back")}</button><button data-notes="0">📚 ${t("notes")}</button><button id="reset" class="muted">${t("reset")}</button></div></div>
+ <div class="card" style="margin-top:12px"><h3 style="margin-top:0">🎬 ${t("resources")}</h3>${videoLinks(s,0)}<p style="margin:10px 0 0"><a href="${esc(window.QUIZ_VIDEOS?.onlycamUrl||"https://onlycam.it/en/degree-programs/1-informatica")}" target="_blank" rel="noopener">📂 ${t("onlycam")} →</a></p></div>`;
  $.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{p.lv=+b.dataset.lv;save();render()});
  $.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{p.n=+b.dataset.n;save();render()});
  $.querySelector("#go").onclick=()=>startQuiz(pick(pool,p.n),p.lv);

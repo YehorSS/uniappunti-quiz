@@ -31,8 +31,10 @@ times(74,t=>{const n=int(3,5),P=Array.from({length:n},(_,i)=>({n:"P"+(i+1),a:i==
  const others=Object.keys(ALG).filter(a=>a!==alg).map(a=>{const rs=a==="RR"?rr(P,qt):ALG[a](P),s2=stats(P,rs.fin);return ask==="avg"?s2.reduce((s,x)=>s+x.w,0)/n:s2.find(x=>x.n===tgt.n).w});
  const ok=ask==="avg"?avg:tgt.w,name=alg==="RR"?`Round Robin (quanto ${qt})`:alg;
  const tbl=["|Processo|Arrivo|Burst|",...P.map(p=>`|${p.n}|${p.a}|${p.b}|`)].join("\n"),tblR=["|Процесс|Прибытие|Burst (нужно CPU)|",...P.map(p=>`|${p.n}|${p.a}|${p.b}|`)].join("\n");
- const exI=`Gantt: ${gantt(res.g)}.\n${S.map(x=>`${x.n}: turnaround ${x.ta}, attesa ${x.w}`).join("; ")}.${ask==="avg"?`\nMedia attese = (${S.map(x=>x.w).join(" + ")}) / ${n} = ${f2(avg)}.`:""}`;
- const exR=`Гант: ${gantt(res.g)}.\n${S.map(x=>`${x.n}: turnaround ${x.ta}, ожидание ${x.w}`).join("; ")}.${ask==="avg"?`\nСреднее ожидание = (${S.map(x=>x.w).join(" + ")}) / ${n} = ${f2(avg)}.`:""}`;
+ const ruleI={FCFS:"FCFS: esegue in ordine di arrivo senza interrompere.",SJF:"SJF: tra i processi arrivati sceglie il burst più breve (non preemptive).",SRTF:"SRTF: a ogni istante esegue chi ha meno tempo residuo (preemptive).",RR:`Round Robin (quanto ${qt}): a turno ogni processo usa la CPU al massimo per ${qt} unità.`}[alg];
+ const ruleR={FCFS:"FCFS: процессы идут строго в порядке прихода, без прерывания.",SJF:"SJF: из уже пришедших берём с самым коротким burst (без прерывания).",SRTF:"SRTF: в каждый момент работает процесс с наименьшим остатком (с прерыванием).",RR:`Round Robin (квант ${qt}): процессы по очереди получают CPU максимум на ${qt}.`}[alg];
+ const exI=`${ruleI}\nGantt: ${gantt(res.g)}.\nAttesa = fine − arrivo − burst:\n${S.map(x=>`${x.n}: turnaround ${x.ta}, attesa ${x.w}`).join("; ")}.${ask==="avg"?`\nMedia attese = (${S.map(x=>x.w).join(" + ")}) / ${n} = ${f2(avg)}.`:""}`;
+ const exR=`${ruleR}\nГант: ${gantt(res.g)}.\nОжидание = конец − прибытие − burst:\n${S.map(x=>`${x.n}: turnaround ${x.ta}, ожидание ${x.w}`).join("; ")}.${ask==="avg"?`\nСреднее ожидание = (${S.map(x=>x.w).join(" + ")}) / ${n} = ${f2(avg)}.`:""}`;
  add(3,alg==="FCFS"?1:alg==="SJF"?2:3,`Processi (arrivo = quando arriva, burst = quanto tempo di CPU gli serve):\n${tbl}\nAlgoritmo di scheduling: ${name}. ${ask==="avg"?"Tempo di attesa medio?":`Tempo di attesa di ${tgt.n}?`}\n(attesa = fine − arrivo − burst)`,`Процессы (прибытие — когда пришёл, burst — сколько времени CPU ему нужно):\n${tblR}\nАлгоритм планирования: ${name}. ${ask==="avg"?"Среднее время ожидания?":`Время ожидания ${tgt.n}?`}\n(ожидание = конец − прибытие − burst)`,f2(ok),
   wrongs(f2(ok),others.map(f2).concat([f2(ok+1),f2(ok+0.5),f2(Math.max(0,ok-1)),f2(ok+2),f2(ok+1.5),f2(ok+3),f2(ask==="avg"?S.reduce((s,x)=>s+x.ta,0)/n:tgt.ta)])),
   `Disegna il Gantt; attesa = fine − arrivo − burst.`,`Нарисуй Ганта; ожидание = конец − прибытие − burst.`,exI,exR)});
@@ -78,7 +80,9 @@ times(20,t=>{let S,res;for(let k=0;k<50;k++){S=bankerState();res=safeSeq(S);if(r
   ["Нет, небезопасно","Да, безопасно","Да, в любом порядке","Точно deadlock"])});
 times(12,()=>{const S=bankerState(),i=int(0,S.n-1),ok=V(S.need[i]);
  add(5,1,`Banchiere: P${i} ha Allocation ${V(S.alloc[i])} e Max ${V(S.max[i])}. Need di P${i}?`,`Банкир: у P${i} Allocation ${V(S.alloc[i])} и Max ${V(S.max[i])}. Need у P${i}?`,ok,wrongs(ok,[V(sum(S.alloc[i],S.max[i])),V(S.alloc[i]),V(S.max[i]),V(sub(S.alloc[i],S.need[i]).map(Math.abs)),V(S.need[i].map(x=>x+1)),V(S.need[i].slice().reverse().map(x=>x+2))]),
-  `Need = Max − Allocation.`,`Need = Max − Allocation.`,`${V(S.max[i])} − ${V(S.alloc[i])} = ${ok}.`,`${V(S.max[i])} − ${V(S.alloc[i])} = ${ok}.`)});
+  `Need = Max − Allocation (quanto serve ancora a ciascun processo).`,`Need = Max − Allocation (сколько ещё нужно процессу, чтобы закончить).`,
+  `Si sottrae componente per componente: Need = Max − Allocation = ${V(S.max[i])} − ${V(S.alloc[i])} = ${ok}.`,
+  `Вычитаем покомпонентно: Need = Max (всего нужно) − Allocation (уже выдано) = ${V(S.max[i])} − ${V(S.alloc[i])} = ${ok}.`)});
 times(8,()=>{const S=bankerState(),tot=S.alloc.reduce((a,b)=>sum(a,b)),total=sum(tot,S.avail),ok=V(S.avail);
  add(5,1,`Risorse totali ${V(total)}. Allocation: ${S.alloc.map((a,i)=>`P${i} ${V(a)}`).join(", ")}. Available?`,`Всего ресурсов ${V(total)}. Allocation: ${S.alloc.map((a,i)=>`P${i} ${V(a)}`).join(", ")}. Available?`,ok,wrongs(ok,[V(tot),V(total),V(sum(S.avail,[1,0,0].slice(0,S.m))),V(sub(total,S.alloc[0])),V(S.avail.map(x=>x+1)),V(S.avail.map(x=>x+2))]),
   `Totale − somma delle allocazioni.`,`Всего − сумма выделенного.`,`Assegnato in tutto: ${V(tot)}. Available = ${V(total)} − ${V(tot)} = ${ok}.`,`Выдано всего: ${V(tot)}. Available = ${V(total)} − ${V(tot)} = ${ok}.`)});

@@ -36,10 +36,17 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding
 code{font: .95em/1.55 ui-monospace,Consolas,monospace}
 textarea{display:block;width:100%;resize:vertical;margin:5px 0 12px;font-family:ui-monospace,Consolas,monospace}
 .selected{background:var(--wash);border-color:var(--accent)}
-.feedback{margin:14px 0;padding:12px;border-radius:10px;background:var(--wash)}
+.feedback{margin:14px 0;padding:12px;border-radius:10px;background:var(--wash);white-space:pre-line}
 .feedback.bad{background:var(--error-bg);color:var(--error)}
+.feedback.hint-box{background:var(--bg);border:1px solid var(--line)}
 .feedback p:last-child{margin:0}
 .feedback[hidden]{display:none}
+.inline-guide{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.inline-guide summary{cursor:pointer;font-weight:600}
+.video-box{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.video-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.video-list a{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.video-list a:hover{text-decoration:underline}
 .exit{margin-bottom:12px}
 .guide-steps{padding-left:22px}
 .guide-steps li{margin:8px 0}
@@ -51,9 +58,10 @@ select{max-width:100%;font:inherit;color:inherit;background:var(--panel);border:
 <header><a id="back" href="index.html">← Quiz Unicam</a><button type="button" id="language" aria-label="Lingua / Язык">Русский</button></header>
 <main id="practice"></main>
 <noscript>Attiva JavaScript per aprire gli esercizi. / Включи JavaScript для упражнений.</noscript>
+<script src="data/videos.js"></script>
 <script src="data/practice-lessons.js"></script>
 <script src="data/practice-guides.js"></script>
 <script src="data/practice-drills.js"></script>
-<script src="data/practice.js?v=2"></script>
+<script src="data/practice.js?v=3"></script>
 </body>
 </html>

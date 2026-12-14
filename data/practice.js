@@ -16,7 +16,9 @@
       guide: "Как решать", example: "Пример с разбором", printed: "Что получится",
       startCore: "К заданиям урока", practice: "Дополнительная практика", set: "Набор",
       startSet: "Начать тренировку", practiceDone: "Тренировка завершена", repeatSet: "Повторить тренировку",
-      setsIntro: "97 задач на эту тему. Можно решать их до или после урока."
+      setsIntro: "97 задач на эту тему. Можно решать их до или после урока.",
+      hint: "Подсказка", hintWrong: "Попробуй ещё раз — можешь открыть подсказку или пример с разбором выше.",
+      videos: "Видео по теме (YouTube)", moreVideos: "Найти ещё видео на YouTube"
     },
     it: {
       title: "Pratica di programmazione", intro: "Scegli un linguaggio. Ogni lezione sblocca la successiva.",
@@ -30,7 +32,9 @@
       guide: "Come si risolve", example: "Esempio svolto", printed: "Risultato",
       startCore: "Agli esercizi della lezione", practice: "Pratica aggiuntiva", set: "Gruppo",
       startSet: "Inizia la pratica", practiceDone: "Pratica terminata", repeatSet: "Ripeti la pratica",
-      setsIntro: "97 esercizi sul tema. Puoi risolverli prima o dopo la lezione."
+      setsIntro: "97 esercizi sul tema. Puoi risolverli prima o dopo la lezione.",
+      hint: "Suggerimento", hintWrong: "Riprova: puoi aprire il suggerimento o l'esempio svolto qui sopra.",
+      videos: "Video sul tema (YouTube)", moreVideos: "Cerca altri video su YouTube"
     }
   };
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -80,7 +84,37 @@
     run.state = "";
     run.value = "";
     run.choice = null;
+    run.showHint = false;
     render();
+  }
+  function lessonHint(topic, kind) {
+    const hints = {
+      ru: [
+        "Следи за print vs println: println переводит на новую строку, а print оставляет курсор на той же.",
+        "Считай сверху вниз строка за строкой. При делении двух целых (int / int) дробная часть отбрасывается.",
+        "Подставь значение переменной в условие. Если оно истинно — выполняется if, иначе — else. % даёт остаток от деления.",
+        "Выпиши значения счётчика i на каждом круге. Обрати внимание на знак (< или <=, .. или ..=).",
+        "Помни: первый элемент массива имеет индекс 0 (v[0] — первый, v[1] — второй). Передай значение в функцию и посчитай."
+      ],
+      it: [
+        "Attenzione a print vs println: println va a capo, print resta sulla stessa riga.",
+        "Segui il codice riga per riga. Nella divisione tra interi la parte decimale viene troncata.",
+        "Sostituisci la variabile nella condizione: se vera esegui if, se falsa else. % calcola il resto.",
+        "Annota i valori di i a ogni giro. Controlla bene il limite (< oppure <=, .. oppure ..=).",
+        "Ricorda: il primo elemento ha indice 0 (v[0] è il primo, v[1] il secondo). Sostituisci il valore nella funzione."
+      ]
+    };
+    const fillExtra = lang === "ru" ? " Впиши ровно недостающее слово или оператор вместо ___." : " Scrivi esattamente la parola o l'operatore mancante al posto di ___.";
+    return hints[lang][topic] + (kind === "fill" ? fillExtra : "");
+  }
+  function renderVideos(langId, topicIndex) {
+    const v = window.QUIZ_VIDEOS?.practice?.[langId];
+    if (!v) return "";
+    const items = [...(v.topics?.[topicIndex] || []), ...(v.general || [])];
+    const query = encodeURIComponent(`${names[langId]} ${bilingual(courses[langId][topicIndex][0], courses[langId][topicIndex][1])} ${lang === "ru" ? "урок" : "tutorial"}`);
+    return `<div class="video-box"><h2>🎬 ${t("videos")}</h2><ul class="video-list">${
+      items.map(([titleRu, titleIt, url]) => `<li><a href="${escape(url)}" target="_blank" rel="noopener">▶ ${escape(bilingual(titleRu, titleIt))}</a></li>`).join("")
+    }<li><a href="https://www.youtube.com/results?search_query=${query}" target="_blank" rel="noopener">🔍 ${t("moreVideos")}</a></li></ul></div>`;
   }
   function render() {
     document.documentElement.lang = lang;
@@ -133,7 +167,8 @@
       <button id="begin" class="primary">${t("startCore")}</button>
       <div class="practice-options"><h2>${t("practice")}</h2><p>${t("setsIntro")}</p>
       <div class="row"><label for="practice-set">${t("set")}</label>
-      <select id="practice-set">${sets.join("")}</select><button id="drill">${t("startSet")}</button></div></div></section>`;
+      <select id="practice-set">${sets.join("")}</select><button id="drill">${t("startSet")}</button></div></div>
+      ${renderVideos(selected, run.index)}</section>`;
     panel.querySelector("#leave").onclick = goBack;
     panel.querySelector("#begin").onclick = () => begin(0);
     panel.querySelector("#drill").onclick = () => begin(Number(panel.querySelector("#practice-set").value));
@@ -159,6 +194,7 @@
       return;
     }
     const [kind, code, answers, explanationRu, explanationIt, goal] = exercises[run.step];
+    const [guideCode, guideSteps, guideRes] = window.PRACTICE_GUIDES[selected][run.index];
     const resolved = run.state === "correct" || run.state === "solution";
     const choice = kind === "choice";
     const aim = goal ? bilingual(...goal) : answers[0] === ">=" ? t("compare") : "";
@@ -168,20 +204,31 @@
       <p class="muted">${run.step - run.offset + 1}/${run.end - run.offset}</p>
       <progress value="${run.step - run.offset + Number(resolved)}" max="${run.end - run.offset}" aria-label="${t("completed")}"></progress>
       <p>${escape(bilingual(tipRu, tipIt))}</p>
+      <details class="inline-guide"><summary>📖 ${t("example")}</summary>
+        <pre><code>${escape(guideCode)}</code></pre>
+        <ol class="guide-steps">${guideSteps.map(step => `<li>${escape(bilingual(...step))}</li>`).join("")}</ol>
+        <p><b>${t("printed")}:</b> <code>${escape(guideRes)}</code></p>
+      </details>
       <h2>${t(kind)}</h2>${aim ? `<p>${escape(aim)}</p>` : ""}<pre><code>${escape(code)}</code></pre>
       <form><div class="row">${choice ? run.order.map(i => `<button type="button" data-choice="${i}"
         aria-pressed="${run.choice === i}" class="${run.choice === i ? "selected" : ""}" ${resolved ? "disabled" : ""}>
         <code>${escape(answers[i] || t("empty"))}</code></button>`).join("") : ""}</div>
       ${choice ? "" : `<label for="response">${t("answer")}</label>
         <textarea id="response" rows="2" spellcheck="false" ${resolved ? "readonly" : ""}>${escape(run.value)}</textarea>`}
+      ${run.showHint && !resolved ? `<div class="feedback hint-box">💡 ${escape(lessonHint(run.index, kind))}</div>` : ""}
       <div class="feedback ${run.state === "wrong" ? "bad" : ""}" role="status" ${run.state ? "" : "hidden"}>
         ${run.state ? `<p><b>${t(run.state)}</b>${run.state === "solution" ? ` · <code>${escape(answers[0] || t("empty"))}</code>` : ""}</p>
-        <p>${resolved ? escape(bilingual(explanationRu, explanationIt)) : t("retry")}</p>` : ""}
+        <p>${resolved ? escape(bilingual(explanationRu, explanationIt)) : t("hintWrong")}</p>` : ""}
       </div>
       <div class="row">${resolved ? `<button class="primary" type="button" id="next">${t("next")}</button>` :
         `<button class="primary" type="submit" id="check" ${choice && run.choice === null ? "disabled" : ""}>${t("check")}</button>
+         <button type="button" id="hint-btn" ${run.showHint ? "disabled" : ""}>💡 ${t("hint")}</button>
          <button type="button" id="reveal">${t("reveal")}</button>`}</div></form></section>`;
     panel.querySelector("#leave").onclick = goBack;
+    panel.querySelector("#hint-btn")?.addEventListener("click", () => {
+      run.showHint = true;
+      render();
+    });
     panel.querySelectorAll("[data-choice]").forEach(button => button.onclick = () => {
       run.choice = Number(button.dataset.choice);
       panel.querySelectorAll("[data-choice]").forEach(option => {

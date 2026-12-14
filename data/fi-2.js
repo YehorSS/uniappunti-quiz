@@ -23,8 +23,8 @@ Si legge la stringa ${w} da sinistra a destra partendo da A. In quale stato si a
 ${dfaTab(M,1)}
 Читаем строку ${w} слева направо, начиная с A. В каком состоянии окажемся в конце?`,s,
   [...ST].filter(x=>x!==s),`Segui un simbolo alla volta partendo da A.`,`Иди по одному символу, начиная с A.`,
-  `Percorso: ${path.map((x,i)=>i===0?x:`→(${w[i-1]}) ${x}`).join(" ")}.\nStato finale: ${s}${acc?" (è finale → stringa accettata)":" (non è finale → stringa rifiutata)"}.`,
-  `Путь: ${path.map((x,i)=>i===0?x:`→(${w[i-1]}) ${x}`).join(" ")}.\nИтоговое состояние: ${s}${acc?" (финальное → строка принята)":" (не финальное → строка отвергнута)"}.`)});
+  `Partiamo dallo stato iniziale A e, per ogni simbolo di «${w}», leggiamo nella tabella la nuova riga:\n${path.map((x,i)=>i===0?x:`→(${w[i-1]}) ${x}`).join(" ")}.\nStato finale: ${s}${acc?" (ha * → stringa accettata)":" (senza * → stringa rifiutata)"}.`,
+  `Начинаем с начального состояния A и для каждой цифры «${w}» смотрим в таблице, куда перейти:\n${path.map((x,i)=>i===0?x:`→(${w[i-1]}) ${x}`).join(" ")}.\nИтоговое состояние: ${s}${acc?" (помечено * → строка принята)":" (без * → строка отвергнута)"}.`)});
 times(20,()=>{const M=dfa(),cands=Array.from({length:30},()=>rstr(int(3,6))),yes=cands.filter(w=>M.fin.has(run(M,w).s)),no=[...new Set(cands.filter(w=>!M.fin.has(run(M,w).s)))];
  if(!yes.length||no.length<3)return;const ok=yes[0],wr=no.slice(0,3);
  add(4,3,`Automa DFA (→ = iniziale, * = finale; riga = stato, colonna = simbolo letto, cella = nuovo stato):
@@ -68,7 +68,9 @@ const R=[["(00)*",/^(00)*$/,["numero pari di 0 (anche nessuno), solo zeri","чё
 times(42,t=>{const [rx,re,d]=pick(R);let ok;for(let i=0;i<200;i++){const w=rstr(int(1,6));if(re.test(w)){ok=w;break}}if(!ok)return;
  const no=[...new Set(Array.from({length:60},()=>rstr(int(1,6))).filter(w=>!re.test(w)))].slice(0,3);if(no.length<3)return;
  add(4,t<10?1:2,`Quale stringa appartiene al linguaggio dell'espressione regolare ${rx}?`,`Какая строка принадлежит языку регулярного выражения ${rx}?`,ok,no,
-  `* = ripeti 0 o più volte; | = oppure.`,`* — повтор 0 или более раз; | — «или».`,`${rx} descrive: ${d[0]}. «${ok}» va bene; ${no.join(", ")} no.`,`${rx} описывает: ${d[1]}. «${ok}» подходит; ${no.join(", ")} — нет.`)});
+  `* = ripeti 0 o più volte; | = oppure.`,`* — повтор 0 или более раз; | — «или».`,
+  `Regola: ${rx} descrive ${d[0]} (ricorda: * = 0 o più ripetizioni, | = oppure).\n«${ok}» rispetta la regola; invece ${no.join(", ")} no.`,
+  `Как читать ${rx}: это ${d[1]} (напоминание: * = 0 или больше повторов, | = «или»).\n«${ok}» подходит под шаблон, а ${no.join(", ")} — нет.`)});
 
 // ---- WHILE programs
 const prog=(lines)=>lines.join("\n");
@@ -134,7 +136,8 @@ const items=[...fixed];[0,1,2,3,4,5,6,7,8].forEach(j=>[2,3,5,7].forEach(k=>items
 sh(items).slice(0,40).forEach(([set,cls,ex],t)=>{
  add(3,cls===REC||t<10?2:3,`Classifica l'insieme ${set}:`,`Классифицируй множество ${set}:`,cls,[RE,NRE,REC,"r.e. e ricorsivo per Rice"].filter(x=>x!==cls).slice(0,3),
   `«Esiste…/si ferma» → r.e.; «non si ferma / per tutti» → non r.e.; proprietà del numero i → ricorsivo.`,`«Существует/останавливается» → r.e.; «не останавливается / для всех» → не r.e.; свойство самого числа i → рекурсивно.`,
-  ex[0],ex[1],[ru[cls],...[RE,NRE,REC,"r.e. e ricorsivo per Rice"].filter(x=>x!==cls).slice(0,3).map(x=>ru[x])])});
+  ex[0]+"\n(Ricorda: ricorsivo = algoritmo che risponde sempre sì/no; r.e. = risponde sì se vero, può non fermarsi se falso.)",
+  ex[1]+"\n(Памятка: рекурсивно = алгоритм всегда останавливается с «да/нет»; r.e. = скажет «да», если верно, но может зависнуть на «нет»; теорема Райса = любое нетривиальное свойство функции не рекурсивно.)",[ru[cls],...[RE,NRE,REC,"r.e. e ricorsivo per Rice"].filter(x=>x!==cls).slice(0,3).map(x=>ru[x])])});
 
 // ---- Chomsky class
 const LANG=[["{aⁿbⁿ | n ≥ 0}","2",["Serve contare: grammatica S → aSb | ε, automa a pila; non regolare (pumping).","Нужно считать: грамматика S → aSb | ε, автомат со стеком; не регулярный (pumping)."]],

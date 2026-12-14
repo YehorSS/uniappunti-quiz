@@ -15,32 +15,42 @@ const L=a=>a.join(", ");
 // ---- descriptive statistics
 times(20,()=>{const x=Array.from({length:int(4,7)},()=>int(0,12)),s=x.reduce((a,b)=>a+b,0),m=s/x.length,srt=x.slice().sort((a,b)=>a-b),med=srt.length%2?srt[(srt.length-1)/2]:(srt[srt.length/2-1]+srt[srt.length/2])/2;
  add(1,1,`Media di ${L(x)}?`,`Среднее ${L(x)}?`,f2(m),fw(m,[med,s,s/(x.length-1)],f2),`Somma / numero di dati.`,`Сумма / количество.`,
-  `Somma = ${x.join(" + ")} = ${s}. n = ${x.length}. x̄ = ${s}/${x.length} = ${f2(m)}.`,`Сумма = ${x.join(" + ")} = ${s}. n = ${x.length}. x̄ = ${s}/${x.length} = ${f2(m)}.`)});
+  `1) Media = somma / numero di dati.\n2) Somma = ${x.join(" + ")} = ${s}; ci sono n = ${x.length} valori.\n3) x̄ = ${s} / ${x.length} = ${f2(m)}.`,
+  `1) Среднее = сумма всех чисел / их количество.\n2) Сумма = ${x.join(" + ")} = ${s}; всего чисел n = ${x.length}.\n3) x̄ = ${s} / ${x.length} = ${f2(m)}.`)});
 times(20,t=>{const x=Array.from({length:int(5,8)},()=>int(0,20)),srt=x.slice().sort((a,b)=>a-b),n=x.length,med=n%2?srt[(n-1)/2]:(srt[n/2-1]+srt[n/2])/2,m=x.reduce((a,b)=>a+b,0)/n;
  add(1,1,`Mediana di ${L(x)}?`,`Медиана ${L(x)}?`,f2(med),fw(med,[x[Math.floor(n/2)],m,srt[Math.floor(n/2)-1],srt[Math.floor(n/2)+1]??med+1],f2),`Prima ordina!`,`Сначала упорядочи!`,
-  `Ordinati: ${L(srt)}. n = ${n} ${n%2?`dispari → il valore centrale (posizione ${(n+1)/2}) = ${med}`:`pari → media dei due centrali (${srt[n/2-1]} + ${srt[n/2]})/2 = ${f2(med)}`}.`,
-  `По возрастанию: ${L(srt)}. n = ${n} ${n%2?`нечётно → центральное (позиция ${(n+1)/2}) = ${med}`:`чётно → среднее двух центральных (${srt[n/2-1]} + ${srt[n/2]})/2 = ${f2(med)}`}.`)});
+  `1) Prima si ordinano i dati dal più piccolo al più grande: ${L(srt)}.\n2) n = ${n} è ${n%2?`dispari → la mediana è l'elemento centrale (posizione ${(n+1)/2}): ${med}`:`pari → la mediana è la media dei due centrali: (${srt[n/2-1]} + ${srt[n/2]}) / 2 = ${f2(med)}`}.`,
+  `1) Сначала обязательно выписываем числа по возрастанию: ${L(srt)}.\n2) n = ${n} — ${n%2?`нечётное, берём ровно среднее по счёту число (позиция ${(n+1)/2}): ${med}`:`чётное, берём среднее арифметическое двух центральных чисел: (${srt[n/2-1]} + ${srt[n/2]}) / 2 = ${f2(med)}`}.`)});
 times(30,t=>{const n=int(3,5),x=Array.from({length:n},()=>int(1,10)),m=x.reduce((a,b)=>a+b,0)/n;if(m%1)return;const dev=x.map(v=>v-m),ss=dev.reduce((a,d)=>a+d*d,0),v=ss/(n-1),sdv=Math.sqrt(v),askSd=t%3===2;
  add(1,2,`Dati ${L(x)}. ${askSd?"Deviazione standard s":"Varianza campionaria s²"} (divisore n − 1)?`,`Данные ${L(x)}. ${askSd?"Стандартное отклонение s":"Выборочная дисперсия s²"} (делитель n − 1)?`,f2(askSd?sdv:v),
   fw(askSd?sdv:v,askSd?[v,Math.sqrt(ss/n),ss]:[ss/n,sdv,ss],f2),`x̄, scarti, quadrati, somma, dividi per n − 1.`,`x̄, отклонения, квадраты, сумма, делим на n − 1.`,
-  `x̄ = ${m}. Scarti: ${dev.join(", ")}. Quadrati: ${dev.map(d=>d*d).join(", ")}, somma ${ss}.\ns² = ${ss}/${n-1} = ${f2(v)}${askSd?`; s = √${f2(v)} = ${f2(sdv)}`:""}.`,
-  `x̄ = ${m}. Отклонения: ${dev.join(", ")}. Квадраты: ${dev.map(d=>d*d).join(", ")}, сумма ${ss}.\ns² = ${ss}/${n-1} = ${f2(v)}${askSd?`; s = √${f2(v)} = ${f2(sdv)}`:""}.`)});
+  `1) Media x̄ = (${x.join(" + ")}) / ${n} = ${m}.\n2) Scarti (xᵢ − x̄): ${dev.join(", ")}.\n3) Quadrati degli scarti: ${dev.map(d=>d*d).join(", ")}, somma = ${ss}.\n4) Varianza campionaria: si divide per n − 1 = ${n-1} (non n!) → s² = ${ss} / ${n-1} = ${f2(v)}${askSd?`.\n5) Deviazione standard = radice della varianza: s = √${f2(v)} = ${f2(sdv)}`:""}.`,
+  `1) Сначала считаем среднее: x̄ = (${x.join(" + ")}) / ${n} = ${m}.\n2) Из каждого числа вычитаем среднее (отклонения): ${dev.join(", ")}.\n3) Возводим отклонения в квадрат и складываем: ${dev.map(d=>d*d).join(" + ")} = ${ss}.\n4) Выборочная дисперсия: делим на n − 1 = ${n-1} (а не на n!) → s² = ${ss} / ${n-1} = ${f2(v)}${askSd?`.\n5) Стандартное отклонение — корень из дисперсии: s = √${f2(v)} = ${f2(sdv)}`:""}.`)});
 times(8,()=>{const vals=distinct(3,0,9),fr=vals.map(()=>int(1,4)),n=fr.reduce((a,b)=>a+b,0),s=vals.reduce((a,v,i)=>a+v*fr[i],0),m=s/n;
  add(1,2,`${vals.map((v,i)=>`${fr[i]} volte il valore ${v}`).join(", ")}. Media?`,`${vals.map((v,i)=>`значение ${v} — ${fr[i]} раз`).join(", ")}. Среднее?`,f2(m),fw(m,[vals.reduce((a,b)=>a+b,0)/3,s,s/3],f2),
   `Somma dei valori × frequenze, diviso il numero totale.`,`Сумма значение × частота, делить на общее число.`,
-  `(${vals.map((v,i)=>`${fr[i]}·${v}`).join(" + ")}) / ${n} = ${s}/${n} = ${f2(m)}.`,`(${vals.map((v,i)=>`${fr[i]}·${v}`).join(" + ")}) / ${n} = ${s}/${n} = ${f2(m)}.`)});
+  `1) Il numero totale di osservazioni è la somma delle frequenze: ${fr.join(" + ")} = ${n}.\n2) Media pesata = (${vals.map((v,i)=>`${fr[i]}·${v}`).join(" + ")}) / ${n} = ${s} / ${n} = ${f2(m)}.`,
+  `1) Всего наблюдений — сумма частот: ${fr.join(" + ")} = ${n}.\n2) Каждое значение умножаем на то, сколько раз оно встретилось, и делим на общее число: (${vals.map((v,i)=>`${fr[i]}·${v}`).join(" + ")}) / ${n} = ${s} / ${n} = ${f2(m)}.`)});
 
 // ---- combinatorics
 times(8,()=>{const n=int(2,6),k=int(2,4),ok=n**k;
  add(2,1,`Quante sequenze di lunghezza ${k} con simboli presi da ${n}, ripetizioni ammesse?`,`Сколько последовательностей длины ${k} из ${n} символов, повторы разрешены?`,ok,num(ok,[n*k,C(n+k-1,k),n**(k-1)],1),
-  `n scelte per ogni posizione.`,`n вариантов на каждую позицию.`,`Ogni posizione ha ${n} scelte: ${Array(k).fill(n).join("·")} = ${n}^${k} = ${ok}.`,`На каждую позицию ${n} вариантов: ${Array(k).fill(n).join("·")} = ${n}^${k} = ${ok}.`)});
+  `n scelte per ogni posizione.`,`n вариантов на каждую позицию.`,
+  `Le ripetizioni sono ammesse, quindi per ciascuna delle ${k} posizioni si può scegliere tra tutti i ${n} simboli.\nMoltiplichiamo le scelte: ${Array(k).fill(n).join(" · ")} = ${n}^${k} = ${ok}.`,
+  `Повторы разрешены, значит на каждую из ${k} позиций можно поставить любой из ${n} символов.\nПеремножаем число вариантов: ${Array(k).fill(n).join(" · ")} = ${n}^${k} = ${ok}.`)});
 times(8,()=>{const n=int(5,12),k=int(2,3);let ok=1;const f=[];for(let i=0;i<k;i++){ok*=n-i;f.push(n-i)}
  add(2,2,`Classifica dei primi ${k} posti tra ${n} concorrenti: quanti risultati?`,`Призовые ${k} места среди ${n} участников: сколько вариантов?`,ok,num(ok,[C(n,k),n**k,n*k],1),
-  `L'ordine conta, niente ripetizioni.`,`Порядок важен, без повторов.`,`${f.join("·")} = ${ok}. (Non C(${n},${k}) = ${C(n,k)}: qui l'ordine dei posti conta.)`,`${f.join("·")} = ${ok}. (Не C(${n},${k}) = ${C(n,k)}: здесь порядок мест важен.)`)});
-[3,4,5,6,7].forEach(n=>add(2,1,`In quanti modi si mettono in fila ${n} persone?`,`Сколькими способами можно поставить в ряд ${n} человек?`,fact(n),num(fact(n),[n*n,n**n,fact(n-1)],1),`n!`,`n!`,`${Array.from({length:n},(_,i)=>n-i).join("·")} = ${fact(n)}.`,`${Array.from({length:n},(_,i)=>n-i).join("·")} = ${fact(n)}.`));
+  `L'ordine conta, niente ripetizioni.`,`Порядок важен, без повторов.`,
+  `1° posto: ${n} candidati; 2° posto: restano ${n-1}${k>2?`; 3° posto: restano ${n-2}`:""}.\nMoltiplichiamo: ${f.join(" · ")} = ${ok}.\n(Non si usa C(${n},${k}) = ${C(n,k)}, perché 1° e 2° posto sono diversi: l'ordine conta.)`,
+  `На 1-е место ${n} претендентов, на 2-е остаётся ${n-1}${k>2?`, на 3-е — ${n-2}`:""}.\nПеремножаем: ${f.join(" · ")} = ${ok}.\n(Это не C(${n},${k}) = ${C(n,k)}, потому что здесь порядок призовых мест важен.)`)});
+[3,4,5,6,7].forEach(n=>add(2,1,`In quanti modi si mettono in fila ${n} persone?`,`Сколькими способами можно поставить в ряд ${n} человек?`,fact(n),num(fact(n),[n*n,n**n,fact(n-1)],1),`n!`,`n!`,
+ `Permutazioni di ${n} elementi (ordine importante, nessuno si ripete): per il 1° posto ci sono ${n} scelte, poi ${n-1}…\n${n}! = ${Array.from({length:n},(_,i)=>n-i).join(" · ")} = ${fact(n)}.`,
+ `Перестановки из ${n} элементов (порядок важен, все разные): на 1-е место ${n} вариантов, на 2-е — ${n-1} и т.д.\n${n}! = ${Array.from({length:n},(_,i)=>n-i).join(" · ")} = ${fact(n)}.`));
 times(14,t=>{const n=int(6,40),k=int(2,4),ok=Cbig(n,k);let pr=1;const f=[];for(let i=0;i<k;i++){pr*=n-i;f.push(n-i)}
  add(2,2,`Quanti gruppi (senza ordine) di ${k} elementi si possono scegliere tra ${n}? C(${n}, ${k}) = ?`,`Сколько групп (без порядка) по ${k} из ${n}? C(${n}, ${k}) = ?`,ok,num(ok,[pr,Cbig(n,k-1),n*k],1),
-  `k fattori da n in giù, diviso k!.`,`k множителей от n вниз, делить на k!.`,`C(${n},${k}) = ${f.join("·")} / ${k}! = ${pr} / ${fact(k)} = ${ok}.`,`C(${n},${k}) = ${f.join("·")} / ${k}! = ${pr} / ${fact(k)} = ${ok}.`)});
+  `k fattori da n in giù, diviso k!.`,`k множителей от n вниз, делить на k!.`,
+  `L'ordine NON conta → combinazioni C(n, k) = n! / (k!(n−k)!).\nComodo da calcolare: ${k} fattori a scendere da ${n}, diviso ${k}!:\nC(${n}, ${k}) = (${f.join(" · ")}) / ${k}! = ${pr} / ${fact(k)} = ${ok}.`,
+  `Порядок НЕ важен → сочетания C(n, k) = n! / (k!(n−k)!).\nУдобный способ: берём ${k} множителей от ${n} вниз и делим на ${k}!:\nC(${n}, ${k}) = (${f.join(" · ")}) / ${k}! = ${pr} / ${fact(k)} = ${ok}.`)});
 
 // ---- classical probability
 times(10,()=>{const s=int(3,11),fav=[];for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(a+b===s)fav.push(`(${a},${b})`);const ok=fav.length/36;
@@ -55,7 +65,9 @@ times(8,()=>{const N=40,K=12,n=int(2,4),none=Cbig(N-K,n)/Cbig(N,n),ok=1-none;
   `1 − P(nessuna figura).`,`1 − P(ни одной фигуры).`,`P(nessuna figura) = C(28,${n})/C(40,${n}) = ${Cbig(28,n)}/${Cbig(40,n)} = ${f4(none)}.\nP(almeno una) = 1 − ${f4(none)} = ${f4(ok)}.`,`P(ни одной фигуры) = C(28,${n})/C(40,${n}) = ${Cbig(28,n)}/${Cbig(40,n)} = ${f4(none)}.\nP(хотя бы одна) = 1 − ${f4(none)} = ${f4(ok)}.`)});
 times(8,()=>{const n=int(3,6),k=int(0,n),ok=C(n,k)/2**n;
  add(3,2,`Si lanciano ${n} monete. Probabilità di esattamente ${k} teste?`,`Бросают ${n} монет. Вероятность ровно ${k} орлов?`,f4(ok),fw(ok,[1/2**n,k/n,C(n,k)/n]),
-  `C(n,k) / 2ⁿ.`,`C(n,k) / 2ⁿ.`,`Esiti 2^${n} = ${2**n}, favorevoli C(${n},${k}) = ${C(n,k)}. P = ${C(n,k)}/${2**n} = ${f4(ok)}.`,`Исходов 2^${n} = ${2**n}, благоприятных C(${n},${k}) = ${C(n,k)}. P = ${C(n,k)}/${2**n} = ${f4(ok)}.`)});
+  `C(n,k) / 2ⁿ.`,`C(n,k) / 2ⁿ.`,
+  `1) Ogni moneta ha 2 esiti → in tutto 2^${n} = ${2**n} sequenze equiprobabili.\n2) Quante hanno esattamente ${k} teste? Scegliamo quali ${k} lanci su ${n} danno testa: C(${n}, ${k}) = ${C(n,k)}.\n3) P = favorevoli / possibili = ${C(n,k)} / ${2**n} = ${f4(ok)}.`,
+  `1) У каждой монеты 2 исхода → всего 2^${n} = ${2**n} равновозможных последовательностей.\n2) Сколькими способами выбрать, какие именно ${k} бросков из ${n} дадут орла? C(${n}, ${k}) = ${C(n,k)}.\n3) P = благоприятные / все = ${C(n,k)} / ${2**n} = ${f4(ok)}.`)});
 times(10,()=>{const a=pick([2,3,4,5,6]),b=pick([2,3,4,5,8]),pa=1/a,pb=1/b,ok=1-(1-pa)*(1-pb);
  add(3,2,`Due tiratori indipendenti colpiscono con probabilità 1/${a} e 1/${b}. Probabilità che almeno uno colpisca?`,`Два независимых стрелка попадают с вероятностями 1/${a} и 1/${b}. Вероятность, что попадёт хотя бы один?`,f4(ok),fw(ok,[pa+pb,pa*pb,(1-pa)*(1-pb)]),
   `1 − P(mancano entrambi).`,`1 − P(оба промахнулись).`,`P(entrambi mancano) = (1 − 1/${a})(1 − 1/${b}) = ${f4((1-pa)*(1-pb))} (indipendenti → si moltiplica).\nP(almeno uno) = 1 − ${f4((1-pa)*(1-pb))} = ${f4(ok)}. (La somma ${f4(pa+pb)} conta due volte il caso «entrambi».)`,
@@ -67,7 +79,8 @@ times(23,t=>{const sp=pick(splits).map(x=>x/100),d=[pick([1,2,3]),pick([2,3,4]),
  const table=N.map((n,i)=>`${n}: ${sp[i]}·${d[i]} = ${f4(prod[i])}`).join("; ");
  if(t<8)add(3,2,`Tre macchine producono ${sp.map((s,i)=>`${N[i]} ${s*100}%`).join(", ")} dei pezzi; difettosi rispettivamente ${d.map(x=>x*100+"%").join(", ")}. Probabilità che un pezzo a caso sia difettoso?`,`Три станка делают ${sp.map((s,i)=>`${N[i]} ${s*100}%`).join(", ")} деталей; брак соответственно ${d.map(x=>x*100+"%").join(", ")}. Вероятность, что случайная деталь бракованная?`,f4(tot),
   fw(tot,[d.reduce((a,b)=>a+b,0)/3,d.reduce((a,b)=>a+b,0),prod[0]]),`Probabilità totali: Σ quota × difetto.`,`Полная вероятность: Σ доля × брак.`,
-  `${table}. Somma = ${f4(tot)}.`,`${table}. Сумма = ${f4(tot)}.`);
+  `Teorema delle probabilità totali: per ogni macchina moltiplichiamo la sua quota di produzione per la sua percentuale di difetti, poi sommiamo.\n${table}.\nP(difettoso) = ${f4(tot)}.`,
+  `Формула полной вероятности: для каждого станка умножаем его долю выпуска на вероятность брака у него, затем складываем.\n${table}.\nP(брак) = ${f4(tot)}.`);
  else add(3,3,`Tre macchine producono ${sp.map((s,i)=>`${N[i]} ${s*100}%`).join(", ")} dei pezzi; difettosi rispettivamente ${d.map(x=>x*100+"%").join(", ")}. Un pezzo è difettoso: probabilità che venga da ${N[k]}?`,`Три станка делают ${sp.map((s,i)=>`${N[i]} ${s*100}%`).join(", ")} деталей; брак ${d.map(x=>x*100+"%").join(", ")}. Деталь бракованная: вероятность, что она со станка ${N[k]}?`,f4(bay),
   fw(bay,[sp[k],d[k],prod[k],d[k]/d.reduce((a,b)=>a+b,0)]),`Bayes = riga di ${N[k]} / somma delle righe.`,`Байес = строка ${N[k]} / сумма строк.`,
   `Tabella quota × difetto: ${table}.\nP(difettoso) = ${f4(tot)}.\nP(${N[k]} | difettoso) = ${f4(prod[k])} / ${f4(tot)} = ${f4(bay)}. (Trappola: ${sp[k]} è la quota prima di sapere del difetto.)`,
@@ -76,24 +89,31 @@ times(23,t=>{const sp=pick(splits).map(x=>x/100),d=[pick([1,2,3]),pick([2,3,4]),
 // ---- binomial
 times(16,t=>{const n=int(4,10),p=pick([0.1,0.2,0.25,0.3,0.4,0.5]),k=int(0,Math.min(n,4)),ok=C(n,k)*p**k*(1-p)**(n-k);
  add(4,t<6?2:3,`X ~ B(${n}, ${p}). P(X = ${k})?`,`X ~ B(${n}, ${p}). P(X = ${k})?`,f4(ok),fw(ok,[p**k*(1-p)**(n-k),C(n,k)*p**k,1-ok]),
-  `C(n,k)·pᵏ·(1−p)ⁿ⁻ᵏ.`,`C(n,k)·pᵏ·(1−p)ⁿ⁻ᵏ.`,`C(${n},${k}) = ${C(n,k)}; ${p}^${k} = ${f4(p**k)}; ${f2(1-p)}^${n-k} = ${f4((1-p)**(n-k))}.\nP = ${C(n,k)} · ${f4(p**k)} · ${f4((1-p)**(n-k))} = ${f4(ok)}.`,
-  `C(${n},${k}) = ${C(n,k)}; ${p}^${k} = ${f4(p**k)}; ${f2(1-p)}^${n-k} = ${f4((1-p)**(n-k))}.\nP = ${C(n,k)} · ${f4(p**k)} · ${f4((1-p)**(n-k))} = ${f4(ok)}.`)});
+  `C(n,k)·pᵏ·(1−p)ⁿ⁻ᵏ.`,`C(n,k)·pᵏ·(1−p)ⁿ⁻ᵏ.`,
+  `Formula binomiale: P(X = k) = C(n, k) · p^k · (1 − p)^(n−k).\n• C(${n}, ${k}) = ${C(n,k)} (modi di scegliere quali ${k} prove hanno successo);\n• p^${k} = ${p}^${k} = ${f4(p**k)} (probabilità dei ${k} successi);\n• (1 − p)^${n-k} = ${f2(1-p)}^${n-k} = ${f4((1-p)**(n-k))} (probabilità dei ${n-k} insuccessi).\nMoltiplicando: P = ${C(n,k)} · ${f4(p**k)} · ${f4((1-p)**(n-k))} = ${f4(ok)}.`,
+  `Формула биномиального распределения: P(X = k) = C(n, k) · p^k · (1 − p)^(n−k).\n• C(${n}, ${k}) = ${C(n,k)} — сколько способов выбрать, какие ${k} из ${n} попыток успешны;\n• p^${k} = ${p}^${k} = ${f4(p**k)} — вероятность ${k} успехов;\n• (1 − p)^${n-k} = ${f2(1-p)}^${n-k} = ${f4((1-p)**(n-k))} — вероятность остальных ${n-k} неудач.\nПеремножаем: P = ${C(n,k)} · ${f4(p**k)} · ${f4((1-p)**(n-k))} = ${f4(ok)}.`)});
 times(8,t=>{const n=pick([10,20,25,50,100,200]),p=pick([0.1,0.2,0.3,0.5,0.06]),askVar=t%2,ok=askVar?n*p*(1-p):n*p;
  add(4,1,`X ~ B(${n}, ${p}). ${askVar?"Var(X)":"E[X]"}?`,`X ~ B(${n}, ${p}). ${askVar?"Var(X)":"E[X]"}?`,f2(ok),fw(ok,askVar?[n*p,Math.sqrt(n*p*(1-p)),n*(1-p)]:[n*p*(1-p),p,n*(1-p)],f2),
-  askVar?`n·p·(1 − p).`:`n·p.`,askVar?`n·p·(1 − p).`:`n·p.`,askVar?`Var = ${n}·${p}·${f2(1-p)} = ${f2(ok)}.`:`E = ${n}·${p} = ${f2(ok)}.`,askVar?`Var = ${n}·${p}·${f2(1-p)} = ${f2(ok)}.`:`E = ${n}·${p} = ${f2(ok)}.`)});
+  askVar?`n·p·(1 − p).`:`n·p.`,askVar?`n·p·(1 − p).`:`n·p.`,
+  askVar?`Per una binomiale B(n, p) la varianza è Var(X) = n · p · (1 − p) = ${n} · ${p} · ${f2(1-p)} = ${f2(ok)}.`:`Per una binomiale B(n, p) il valore atteso (media) è E[X] = n · p = ${n} · ${p} = ${f2(ok)}.`,
+  askVar?`Для биномиального распределения B(n, p) дисперсия: Var(X) = n · p · (1 − p) = ${n} · ${p} · ${f2(1-p)} = ${f2(ok)}.`:`Для биномиального распределения B(n, p) матожидание (среднее число успехов): E[X] = n · p = ${n} · ${p} = ${f2(ok)}.`)});
 // ---- Poisson
 times(10,()=>{const lam=pick([1,2,3,4,5,6]),k=int(0,4),ok=Math.exp(-lam)*lam**k/fact(k);
  add(4,2,`X ~ Poisson(λ = ${lam}). P(X = ${k})?`,`X ~ Пуассон(λ = ${lam}). P(X = ${k})?`,f4(ok),fw(ok,[lam**k/fact(k)/10,Math.exp(-lam),1-ok]),
-  `e^(−λ)·λᵏ/k!.`,`e^(−λ)·λᵏ/k!.`,`e^(−${lam}) = ${f4(Math.exp(-lam))}; ${lam}^${k}/${k}! = ${f4(lam**k/fact(k))}. P = ${f4(ok)}.`,`e^(−${lam}) = ${f4(Math.exp(-lam))}; ${lam}^${k}/${k}! = ${f4(lam**k/fact(k))}. P = ${f4(ok)}.`)});
+  `e^(−λ)·λᵏ/k!.`,`e^(−λ)·λᵏ/k!.`,
+  `Formula di Poisson: P(X = k) = e^(−λ) · λ^k / k! (qui λ = ${lam}, k = ${k}, k! = ${fact(k)}).\n• e^(−${lam}) = ${f4(Math.exp(-lam))}\n• ${lam}^${k} / ${k}! = ${lam**k} / ${fact(k)} = ${f4(lam**k/fact(k))}\n• P(X = ${k}) = ${f4(Math.exp(-lam))} · ${f4(lam**k/fact(k))} = ${f4(ok)}.`,
+  `Формула Пуассона: P(X = k) = e^(−λ) · λ^k / k! (здесь λ = ${lam}, k = ${k}, k! = ${fact(k)}).\n• e^(−${lam}) = ${f4(Math.exp(-lam))}\n• ${lam}^${k} / ${k}! = ${lam**k} / ${fact(k)} = ${f4(lam**k/fact(k))}\n• P(X = ${k}) = ${f4(Math.exp(-lam))} · ${f4(lam**k/fact(k))} = ${f4(ok)}.`)});
 times(6,()=>{const n=pick([100,200,500,1000]),p=pick([0.01,0.02,0.005,0.03]),lam=n*p;
  add(4,2,`X ~ B(${n}, ${p}). Parametro λ della migliore approssimazione di Poisson?`,`X ~ B(${n}, ${p}). Параметр λ лучшего приближения Пуассоном?`,f2(lam),fw(lam,[n*p*(1-p)+0.5,p,n],f2),
-  `λ = n·p.`,`λ = n·p.`,`n grande e p piccolo → Poisson con λ = ${n}·${p} = ${f2(lam)}.`,`n большое, p маленькое → Пуассон с λ = ${n}·${p} = ${f2(lam)}.`)});
+  `λ = n·p.`,`λ = n·p.`,
+  `Quando n è grande e p è piccolo, la binomiale B(n, p) si approssima con una Poisson che ha la stessa media: λ = n · p = ${n} · ${p} = ${f2(lam)}.`,
+  `Когда испытаний n много, а вероятность успеха p мала, биномиальное B(n, p) заменяют распределением Пуассона с тем же средним: λ = n · p = ${n} · ${p} = ${f2(lam)}.`)});
 // ---- normal
 times(15,t=>{const mu=pick([50,60,100,170,500]),sg=pick([5,10,15,20]),z=pick([-2,-1.5,-1,-0.5,0.5,1,1.5,2,2.5]),x=mu+z*sg,above=t%2,ok=above?1-Phi(z):Phi(z);
  add(4,t<7?2:3,`X ~ N(${mu}, ${sg}²). P(X ${above?">":"≤"} ${x})?`,`X ~ N(${mu}, ${sg}²). P(X ${above?">":"≤"} ${x})?`,f4(ok),fw(ok,[1-ok,Phi(-Math.abs(z))/2,z/10+0.5]),
   `Standardizza: z = (x − μ)/σ.`,`Стандартизируй: z = (x − μ)/σ.`,
-  `z = (${x} − ${mu})/${sg} = ${z}. Φ(${z}) = ${f4(Phi(z))}.${above?` P(X > ${x}) = 1 − Φ(${z}) = ${f4(ok)}.`:` P(X ≤ ${x}) = ${f4(ok)}.`}`,
-  `z = (${x} − ${mu})/${sg} = ${z}. Φ(${z}) = ${f4(Phi(z))}.${above?` P(X > ${x}) = 1 − Φ(${z}) = ${f4(ok)}.`:` P(X ≤ ${x}) = ${f4(ok)}.`}`)});
+  `1) Standardizziamo per usare la tavola della normale standard N(0, 1): z = (x − μ) / σ = (${x} − ${mu}) / ${sg} = ${z}.\n2) Dalla tavola: Φ(${z}) = P(Z ≤ ${z}) = ${f4(Phi(z))}.\n3) ${above?`Cerchiamo «>», mentre la tavola dà «≤» → P(X > ${x}) = 1 − Φ(${z}) = 1 − ${f4(Phi(z))} = ${f4(ok)}.`:`Cerchiamo «≤», quindi leggiamo direttamente Φ(${z}) = ${f4(ok)}.`}`,
+  `1) Переводим X в стандартную нормальную величину Z ~ N(0, 1), чтобы смотреть в таблицу: z = (x − μ) / σ = (${x} − ${mu}) / ${sg} = ${z}.\n2) По таблице Φ(${z}) = P(Z ≤ ${z}) = ${f4(Phi(z))}.\n3) ${above?`Нам нужно «>», а таблица даёт «≤», поэтому вычитаем из 1: P(X > ${x}) = 1 − Φ(${z}) = 1 − ${f4(Phi(z))} = ${f4(ok)}.`:`Нам нужно «≤», поэтому ответ сразу из таблицы: Φ(${z}) = ${f4(ok)}.`}`)});
 // ---- Chebyshev
 times(8,()=>{const mu=pick([36,50,100,20]),sg=pick([1,2,5]),k=pick([2,3,4]),x=mu+k*sg,ok=`1/${k*k}`;
  add(4,2,`X ha media ${mu} e deviazione standard ${sg} (distribuzione ignota). Stima di P(|X − ${mu}| ≥ ${k*sg})?`,`У X среднее ${mu} и отклонение ${sg} (распределение неизвестно). Оценка P(|X − ${mu}| ≥ ${k*sg})?`,`≤ ${ok}`,[`≤ 1/${k}`,`= ${ok}`,`≥ ${ok}`],
@@ -102,7 +122,8 @@ times(8,()=>{const mu=pick([36,50,100,20]),sg=pick([1,2,5]),k=pick([2,3,4]),x=mu
 times(8,t=>{const E=int(1,10),V=int(1,9),a=pick([2,3,-2,5]),b=int(-5,5),askV=t%2,ok=askV?a*a*V:a*E+b;
  add(4,2,`E[X] = ${E}, Var(X) = ${V}. ${askV?`Var(${a}X ${b<0?"−":"+"} ${Math.abs(b)})`:`E[${a}X ${b<0?"−":"+"} ${Math.abs(b)}]`}?`,`E[X] = ${E}, Var(X) = ${V}. ${askV?`Var(${a}X ${b<0?"−":"+"} ${Math.abs(b)})`:`E[${a}X ${b<0?"−":"+"} ${Math.abs(b)}]`}?`,ok,
   num(ok,askV?[a*V,a*V+b,a*a*V+b]:[a*E,E+b,a*a*E+b],-99),askV?`b non conta, a va al quadrato.`:`aE[X] + b.`,askV?`b не влияет, a в квадрате.`:`aE[X] + b.`,
-  askV?`Var(aX + b) = a²·Var(X) = ${a*a}·${V} = ${ok}.`:`E[aX + b] = a·E[X] + b = ${a}·${E} ${b<0?"−":"+"} ${Math.abs(b)} = ${ok}.`,askV?`Var(aX + b) = a²·Var(X) = ${a*a}·${V} = ${ok}.`:`E[aX + b] = a·E[X] + b = ${a}·${E} ${b<0?"−":"+"} ${Math.abs(b)} = ${ok}.`)});
+  askV?`Una costante aggiunta (+ b) sposta solo la distribuzione senza cambiarne la dispersione, mentre moltiplicare per a moltiplica la varianza per a²:\nVar(aX + b) = a² · Var(X) = (${a})² · ${V} = ${a*a} · ${V} = ${ok}.`:`Il valore atteso è lineare: E[aX + b] = a · E[X] + b = ${a} · ${E} ${b<0?"−":"+"} ${Math.abs(b)} = ${ok}.`,
+  askV?`Прибавление константы (+ b) просто сдвигает все значения и НЕ меняет разброс, а умножение на a умножает дисперсию на a²:\nVar(aX + b) = a² · Var(X) = (${a})² · ${V} = ${a*a} · ${V} = ${ok}.`:`Матожидание линейно — константы просто выносятся: E[aX + b] = a · E[X] + b = ${a} · ${E} ${b<0?"−":"+"} ${Math.abs(b)} = ${ok}.`)});
 
 // ---- confidence intervals (z)
 const Z={90:1.645,95:1.96,99:2.576};
@@ -135,7 +156,9 @@ ${f4(pv)} ${rej?"<":"≥"} ${al} → ${rej?"отвергаем H₀":"не от�
 // ---- mean z-test
 times(8,()=>{const mu0=pick([50,100,200]),sg=pick([8,10,12,15]),n=pick([25,36,64,100]),xb=+(mu0+pick([-1,1])*pick([1.5,2,3,4,5])).toFixed(1),z=(xb-mu0)/(sg/Math.sqrt(n));
  add(6,2,`H₀: μ = ${mu0}, σ = ${sg} nota, n = ${n}, x̄ = ${xb}. Valore della statistica z?`,`H₀: μ = ${mu0}, σ = ${sg} известна, n = ${n}, x̄ = ${xb}. Значение статистики z?`,f2(z),fw(z,[(xb-mu0)/sg,(xb-mu0)*Math.sqrt(n)/sg/2,(xb-mu0)/(sg/n)],f2),
-  `z = (x̄ − μ₀)/(σ/√n).`,`z = (x̄ − μ₀)/(σ/√n).`,`σ/√n = ${sg}/${Math.sqrt(n)} = ${f4(sg/Math.sqrt(n))}. z = (${xb} − ${mu0})/${f4(sg/Math.sqrt(n))} = ${f2(z)}.`,`σ/√n = ${sg}/${Math.sqrt(n)} = ${f4(sg/Math.sqrt(n))}. z = (${xb} − ${mu0})/${f4(sg/Math.sqrt(n))} = ${f2(z)}.`)});
+  `z = (x̄ − μ₀)/(σ/√n).`,`z = (x̄ − μ₀)/(σ/√n).`,
+  `1) Calcoliamo l'errore standard della media: σ / √n = ${sg} / √${n} = ${sg} / ${Math.sqrt(n)} = ${f4(sg/Math.sqrt(n))}.\n2) La statistica z misura di quanti errori standard la media campionaria x̄ si discosta da μ₀:\nz = (${xb} − ${mu0}) / ${f4(sg/Math.sqrt(n))} = ${f2(z)}.`,
+  `1) Считаем стандартную ошибку среднего: σ / √n = ${sg} / √${n} = ${sg} / ${Math.sqrt(n)} = ${f4(sg/Math.sqrt(n))}.\n2) Статистика z показывает, на сколько таких ошибок выборочное среднее x̄ отклонилось от гипотезы μ₀:\nz = (${xb} − ${mu0}) / ${f4(sg/Math.sqrt(n))} = ${f2(z)}.`)});
 
 QUIZ.add({id:"ps",q});
 })();

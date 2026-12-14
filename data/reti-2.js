@@ -11,8 +11,9 @@ const bin8=x=>x.toString(2).padStart(8,"0");
 
 function subnet(ip,p){const n=ip2n(ip),m=maskN(p),net=(n&m)>>>0,bc=(net|(~m>>>0))>>>0;return{net:n2ip(net),bc:n2ip(bc),first:n2ip(net+1),last:n2ip(bc-1),hosts:2**(32-p)-2,netN:net,bcN:bc}}
 function steps(ip,p){const oct=Math.floor((p-1)/8),mv=(maskN(p)>>>(24-8*oct))&255,block=256-mv,v=ip[oct],start=Math.floor(v/block)*block;
- return{oct,mv,block,v,start,it:`Maschera /${p} = ${maskS(p)}. Numero «interessante»: ${mv} nell'ottetto ${oct+1} → blocco 256 − ${mv} = ${block}.\nMultipli di ${block}: … ${start}, ${start+block} … → ${v} sta tra ${start} e ${start+block}.`,
-  ru:`Маска /${p} = ${maskS(p)}. «Интересное» число: ${mv} в ${oct+1}-м октете → блок 256 − ${mv} = ${block}.\nКратные ${block}: … ${start}, ${start+block} … → ${v} лежит между ${start} и ${start+block}.`}}
+ return{oct,mv,block,v,start,
+  it:`1) Maschera /${p} = ${maskS(p)}. L'ottetto in cui la maschera non è 255 né 0 è il ${oct+1}° (vale ${mv}).\n2) Dimensione del blocco = 256 − ${mv} = ${block}: le sottoreti vanno di ${block} in ${block}.\n3) Multipli di ${block}: … ${start}, ${start+block} … Il valore ${v} cade nell'intervallo [${start}, ${start+block - 1}].`,
+  ru:`1) Маска /${p} = ${maskS(p)}. Октет, где маска не 255 и не 0 — это ${oct+1}-й (значение ${mv}).\n2) Шаг подсетей (размер блока) = 256 − ${mv} = ${block}: сети идут через каждые ${block}.\n3) Кратные ${block}: … ${start}, ${start+block} … Число ${v} попадает в блок от ${start} до ${start+block - 1}.`}}
 const rndIP=p=>{const first=p>=24?pick([192,192,10,172]):p>=16?pick([172,10,130,150]):pick([10,20,50]);return[first,first===172?int(16,31):first===192?168:int(0,255),int(0,255),int(1,254)]};
 // network address / broadcast / host range / host count
 times(70,t=>{const p=t<25?pick([25,26,27,28,29,30]):t<50?pick([24,25,26,27,28,29,30,22,23]):pick([17,18,19,20,21,22,23]),ip=rndIP(p),S=subnet(ip,p),st=steps(ip,p),kind=t%4;
@@ -32,9 +33,13 @@ times(12,()=>{const p=pick([25,26,27,28,29]),ip=rndIP(p),S=subnet(ip,p),blk=2**(
   `Calcola il broadcast della prima rete.`,`Посчитай broadcast первой сети.`,`Rete di ${ip.join(".")}/${p}: ${S.net} – ${S.bc}. ${other} è oltre il broadcast → appartiene alla rete successiva: serve un router.`,`Сеть ${ip.join(".")}/${p}: ${S.net} – ${S.bc}. ${other} за broadcast → это следующая сеть: нужен router.`,["Нет","Да","Да, если общий шлюз","Зависит от MAC"])});
 // prefix ↔ mask, hosts per prefix
 [8,16,20,22,23,24,25,26,27,28,29,30].forEach(p=>{const ok=maskS(p);add(5,1,`Quale maschera corrisponde a /${p}?`,`Какая маска соответствует /${p}?`,ok,wrongs(ok,[maskS(p-1),maskS(p+1),maskS(p-8>0?p-8:p+2),maskS(Math.min(30,p+3))]),
- `${p} bit a 1.`,`${p} единиц.`,`/${p} = ${p} bit a 1 seguiti da ${32-p} a 0 → ${ok}.`,`/${p} = ${p} единиц и ${32-p} нулей → ${ok}.`)});
+ `${p} bit a 1.`,`${p} единиц.`,
+ `Un indirizzo IPv4 ha 32 bit (4 ottetti da 8). /${p} significa ${p} bit a 1 seguiti da ${32-p} bit a 0.\nConvertendo ciascun ottetto in decimale (es. 11111111 = 255, 11000000 = 192) otteniamo ${ok}.`,
+ `В IPv4 всего 32 бита (4 октета по 8). /${p} означает ${p} единиц подряд и ${32-p} нулей в конце.\nПереводя каждый байт в десятичное число (11111111 = 255, 10000000 = 128 и т.д.), получаем ${ok}.`)});
 [22,23,24,25,26,27,28,29,30,20].forEach(p=>{const h=32-p,ok=2**h-2;add(5,1,`Quanti host utilizzabili ha una rete /${p}?`,`Сколько хостов в сети /${p}?`,ok,num(ok,[2**h,2**h-1,2**(h-1)-2],1),
- `2ʰ − 2.`,`2ʰ − 2.`,`Bit di host: 32 − ${p} = ${h}. 2^${h} = ${2**h}, meno rete e broadcast → ${ok}.`,`Бит хоста: 32 − ${p} = ${h}. 2^${h} = ${2**h}, минус сеть и broadcast → ${ok}.`)});
+ `2ʰ − 2.`,`2ʰ − 2.`,
+ `1) Bit dedicati agli host: h = 32 − ${p} = ${h}.\n2) Indirizzi totali nella rete: 2^${h} = ${2**h}.\n3) Si tolgono sempre 2 indirizzi (il primo = indirizzo di rete, l'ultimo = broadcast): ${2**h} − 2 = ${ok} host utilizzabili.`,
+ `1) Битов под хосты: h = 32 − ${p} = ${h}.\n2) Всего адресов в подсети: 2^${h} = ${2**h}.\n3) Всегда вычитаем 2 служебных адреса (первый — адрес сети, последний — broadcast): ${2**h} − 2 = ${ok} хостов.`)});
 times(14,()=>{const N=pick([2,5,10,12,20,28,30,40,50,60,100,120,200,250,300,500,1000]);let h=2;while(2**h-2<N)h++;const p=32-h;
  add(5,2,`Prefisso più lungo (subnet più piccola) che contiene ${N} host?`,`Самый длинный префикс (самая маленькая подсеть) на ${N} хостов?`,`/${p}`,wrongs(`/${p}`,[`/${p+1}`,`/${p-1}`,`/${32-Math.ceil(Math.log2(N))}`,`/${p-2}`]),
   `Il più piccolo h con 2ʰ − 2 ≥ N.`,`Наименьшее h с 2ʰ − 2 ≥ N.`,`h = ${h-1}: 2^${h-1} − 2 = ${2**(h-1)-2} < ${N}. h = ${h}: 2^${h} − 2 = ${2**h-2} ≥ ${N} ✓. Prefisso = 32 − ${h} = /${p}.`,`h = ${h-1}: 2^${h-1} − 2 = ${2**(h-1)-2} < ${N}. h = ${h}: 2^${h} − 2 = ${2**h-2} ≥ ${N} ✓. Префикс = 32 − ${h} = /${p}.`)});
@@ -74,14 +79,18 @@ PRIV.forEach(([a,isP])=>add(5,isP?1:2,`${a} è un indirizzo privato?`,`${a} — 
 // decimal ↔ binary
 times(14,t=>{const v=int(1,255),b=bin8(v),toBin=t%2===0;const parts=[128,64,32,16,8,4,2,1].filter((w,i)=>b[i]==="1");
  if(toBin)add(5,1,`Ottetto ${v} in binario?`,`Октет ${v} в двоичном виде?`,b,wrongs(b,[bin8(v^1),bin8(v^128),bin8((v<<1)&255),[...b].reverse().join(""),bin8(v^16)]),
-  `Pesi 128 64 32 16 8 4 2 1.`,`Веса 128 64 32 16 8 4 2 1.`,`${v} = ${parts.join(" + ")} → ${b}.`,`${v} = ${parts.join(" + ")} → ${b}.`);
+  `Pesi 128 64 32 16 8 4 2 1.`,`Веса 128 64 32 16 8 4 2 1.`,
+  `Usiamo i pesi degli 8 bit (128, 64, 32, 16, 8, 4, 2, 1): scomponiamo ${v} = ${parts.join(" + ")}.\nMettiamo 1 sotto i pesi usati e 0 altrove → ${b}.`,
+  `Берём веса 8 битов (128, 64, 32, 16, 8, 4, 2, 1) и раскладываем ${v} = ${parts.join(" + ")}.\nГде вес вошёл в сумму — ставим 1, где нет — 0 → ${b}.`);
  else add(5,1,`${b} in decimale?`,`${b} в десятичном?`,v,num(v,[v^1,v^128,parseInt([...b].reverse().join(""),2)].filter(x=>x!==v),0),
-  `Somma i pesi dove c'è 1.`,`Сложи веса, где стоит 1.`,`Pesi con 1: ${parts.join(" + ")} = ${v}.`,`Веса с единицей: ${parts.join(" + ")} = ${v}.`)});
+  `Somma i pesi dove c'è 1.`,`Сложи веса, где стоит 1.`,
+  `I pesi delle 8 posizioni da sinistra sono 128, 64, 32, 16, 8, 4, 2, 1.\nSommiamo solo quelli dove compare 1: ${parts.join(" + ")} = ${v}.`,
+  `Веса 8 позиций слева направо: 128, 64, 32, 16, 8, 4, 2, 1.\nСкладываем только те позиции, где стоит 1: ${parts.join(" + ")} = ${v}.`)});
 
 // ports
-const PORTS=[[20,"FTP (dati)"],[21,"FTP"],[22,"SSH"],[23,"Telnet"],[25,"SMTP"],[53,"DNS"],[67,"DHCP"],[69,"TFTP"],[80,"HTTP"],[110,"POP3"],[143,"IMAP"],[161,"SNMP"],[443,"HTTPS"]];
-PORTS.forEach(([p,n])=>{add(7,1,`Quale servizio usa la porta ${p}?`,`Какой сервис использует порт ${p}?`,n,sh(PORTS.filter(x=>x[1]!==n&&!x[1].startsWith(n.split(" ")[0])).map(x=>x[1])).slice(0,3),`Tabella delle porte note.`,`Таблица известных портов.`,`Porta ${p} → ${n}.`,`Порт ${p} → ${n}.`);
- if(!n.includes("dati"))add(7,2,`Porta standard di ${n}?`,`Стандартный порт ${n}?`,p,sh(PORTS.filter(x=>x[0]!==p).map(x=>x[0])).slice(0,3),`Ricorda la tabella.`,`Вспомни таблицу.`,`${n} → porta ${p}.`,`${n} → порт ${p}.`)});
+const PORTS=[[20,"FTP (dati)","trasferimento file (canale dati)","передача файлов (канал данных)"],[21,"FTP","trasferimento file (comandi)","передача файлов (управление)"],[22,"SSH","terminale remoto cifrato","защищённый удалённый доступ"],[23,"Telnet","terminale remoto in chiaro (non sicuro)","удалённый доступ без шифрования"],[25,"SMTP","invio email","отправка почты"],[53,"DNS","traduce nomi di dominio in IP","перевод доменных имён в IP"],[67,"DHCP","assegna IP automaticamente","автоматическая выдача IP"],[69,"TFTP","trasferimento file leggero su UDP","простая передача файлов по UDP"],[80,"HTTP","web in chiaro","веб без шифрования"],[110,"POP3","scarica email dal server","скачивание почты с сервера"],[143,"IMAP","legge email lasciandole sul server","чтение почты с хранением на сервере"],[161,"SNMP","monitoraggio dispositivi di rete","мониторинг сетевых устройств"],[443,"HTTPS","web cifrato (TLS)","защищённый веб (TLS)"]];
+PORTS.forEach(([p,n,di,dr])=>{add(7,1,`Quale servizio usa la porta ${p}?`,`Какой сервис использует порт ${p}?`,n,sh(PORTS.filter(x=>x[1]!==n&&!x[1].startsWith(n.split(" ")[0])).map(x=>x[1])).slice(0,3),`Tabella delle porte note.`,`Таблица известных портов.`,`La porta ${p} è riservata a ${n} (${di}).`,`Порт ${p} закреплён за ${n} (${dr}).`);
+ if(!n.includes("dati"))add(7,2,`Porta standard di ${n}?`,`Стандартный порт ${n}?`,p,sh(PORTS.filter(x=>x[0]!==p).map(x=>x[0])).slice(0,3),`Ricorda la tabella.`,`Вспомни таблицу.`,`${n} (${di}) usa per standard la porta ${p}.`,`${n} (${dr}) стандартно работает на порту ${p}.`)});
 const TRANS=[["HTTP","TCP"],["FTP","TCP"],["SMTP","TCP"],["SSH","TCP"],["Telnet","TCP"],["HTTPS","TCP"],["DNS (query)","UDP"],["DHCP","UDP"],["TFTP","UDP"],["SNMP","UDP"],["VoIP","UDP"]];
 TRANS.forEach(([s,t])=>add(7,1,`${s} usa di solito TCP o UDP?`,`${s} обычно использует TCP или UDP?`,t,[t==="TCP"?"UDP":"TCP","ICMP","ARP"],`Serve affidabilità o velocità?`,`Нужна надёжность или скорость?`,
  t==="TCP"?`${s} non può perdere dati (pagine, file, email, comandi) → TCP, affidabile e ordinato.`:`${s} fa scambi brevi o in tempo reale, dove conta la velocità → UDP, senza connessione.`,
@@ -90,8 +99,16 @@ TRANS.forEach(([s,t])=>add(7,1,`${s} usa di solito TCP o UDP?`,`${s} обычн�
 const LAY=[["HTTP",7],["FTP",7],["DNS",7],["SMTP",7],["JPEG",6],["ASCII",6],["TCP",4],["UDP",4],["IP",3],["router",3],["switch",2],["Ethernet (MAC)",2],["hub",1],["cavo UTP",1],["segmento",4],["pacchetto",3],["frame",2],["bit",1]];
 const LN={1:"1 – Fisico",2:"2 – Collegamento dati",3:"3 – Rete",4:"4 – Trasporto",5:"5 – Sessione",6:"6 – Presentazione",7:"7 – Applicazione"};
 const LNR={1:"1 – Физический",2:"2 – Канальный",3:"3 – Сетевой",4:"4 – Транспортный",5:"5 – Сеансовый",6:"6 – Представления",7:"7 – Прикладной"};
+const LWHY={
+ 1:["trasporta segnali elettrici/ottici e singoli bit su cavo o radio","передаёт сигналы и отдельные биты по кабелю или радио"],
+ 2:["gestisce frame e indirizzi MAC nella rete locale (switch, Ethernet)","работает с кадрами (frame) и MAC-адресами в локальной сети (switch, Ethernet)"],
+ 3:["gestisce indirizzi IP e instradamento dei pacchetti tra reti diverse (router)","отвечает за IP-адреса и маршрутизацию пакетов между сетями (router)"],
+ 4:["consegna i segmenti tra processi (porte TCP/UDP, affidabilità)","доставляет сегменты между программами (порты TCP/UDP, надёжность)"],
+ 5:["apre e gestisce le sessioni di dialogo","открывает и поддерживает сеансы связи"],
+ 6:["codifica, comprime o cifra i dati (JPEG, ASCII)","кодирует, сжимает и шифрует данные (JPEG, ASCII)"],
+ 7:["protocolli usati direttamente dalle applicazioni dell'utente (HTTP, DNS, SMTP, FTP)","протоколы пользовательских приложений (HTTP, DNS, SMTP, FTP)"]};
 LAY.forEach(([x,l])=>{const others=sh([1,2,3,4,5,6,7].filter(v=>v!==l)).slice(0,3);add(2,1,`A quale livello OSI appartiene: ${x}?`,`К какому уровню OSI относится: ${x}?`,LN[l],others.map(v=>LN[v]),`Dal basso: fisico, data link, rete, trasporto, sessione, presentazione, applicazione.`,`Снизу: физический, канальный, сетевой, транспортный, сеансовый, представления, прикладной.`,
- `${x} → livello ${LN[l]}.`,`${x} → уровень ${LNR[l]}.`,[LNR[l],...others.map(v=>LNR[v])])});
+ `${x} sta al livello ${LN[l]}: questo livello ${LWHY[l][0]}.`,`${x} относится к уровню ${LNR[l]}: он ${LWHY[l][1]}.`,[LNR[l],...others.map(v=>LNR[v])])});
 // administrative distance
 const AD=[["connessa",0],["statica",1],["EIGRP",90],["OSPF",110],["RIP",120]];
 times(10,()=>{const set=sh(AD).slice(0,int(2,3)),best=set.slice().sort((a,b)=>a[1]-b[1])[0],ok=best[0];
