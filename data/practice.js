@@ -16,7 +16,8 @@
       guide: "Как решать", example: "Пример с разбором", printed: "Что получится",
       startCore: "К заданиям урока", practice: "Дополнительная практика", set: "Набор",
       startSet: "Начать тренировку", practiceDone: "Тренировка завершена", repeatSet: "Повторить тренировку",
-      setsIntro: "97 задач на эту тему. Можно решать их до или после урока.",
+      setsIntro: "97 задач на эту тему (вывод кода, пропуски и выбор ответа). Можно решать наборами или случайным миксом.",
+      mix: "🎲 Случайный микс (10 задач)",
       hint: "Подсказка", hintWrong: "Попробуй ещё раз — можешь открыть подсказку или пример с разбором выше.",
       videos: "Видео по теме (YouTube)", moreVideos: "Найти ещё видео на YouTube"
     },
@@ -32,7 +33,8 @@
       guide: "Come si risolve", example: "Esempio svolto", printed: "Risultato",
       startCore: "Agli esercizi della lezione", practice: "Pratica aggiuntiva", set: "Gruppo",
       startSet: "Inizia la pratica", practiceDone: "Pratica terminata", repeatSet: "Ripeti la pratica",
-      setsIntro: "97 esercizi sul tema. Puoi risolverli prima o dopo la lezione.",
+      setsIntro: "97 esercizi sul tema (output, completamento e scelta multipla). Puoi farli a gruppi o in ordine casuale.",
+      mix: "🎲 Mix casuale (10 esercizi)",
       hint: "Suggerimento", hintWrong: "Riprova: puoi aprire il suggerimento o l'esempio svolto qui sopra.",
       videos: "Video sul tema (YouTube)", moreVideos: "Cerca altri video su YouTube"
     }
@@ -72,14 +74,27 @@
     const exercises = courses[selected][run.index][4];
     if (!Number.isInteger(offset) || offset < 0 || offset >= exercises.length) return;
     Object.assign(run, {
-      guide: false, offset, step: offset, revealed: false,
+      guide: false, offset, step: offset, revealed: false, queue: null,
       end: offset === 0 ? coreSize : Math.min(offset + setSize, exercises.length)
     });
     prepare();
     panel.querySelector("h1").focus();
   }
+  function beginMix() {
+    const exercises = courses[selected][run.index][4];
+    const pool = shuffle(Array.from({ length: exercises.length - coreSize }, (_, i) => i + coreSize)).slice(0, setSize);
+    Object.assign(run, {
+      guide: false, offset: coreSize, step: 0, revealed: false, queue: pool, end: pool.length
+    });
+    prepare();
+    panel.querySelector("h1").focus();
+  }
+  function currentExercise() {
+    const exercises = courses[selected][run.index][4];
+    return exercises[run.queue ? run.queue[run.step] : run.step];
+  }
   function prepare() {
-    const answers = courses[selected][run.index][4][run.step][2];
+    const answers = currentExercise()[2];
     run.order = shuffle(answers.map((_, i) => i));
     run.state = "";
     run.value = "";
@@ -167,42 +182,45 @@
       <button id="begin" class="primary">${t("startCore")}</button>
       <div class="practice-options"><h2>${t("practice")}</h2><p>${t("setsIntro")}</p>
       <div class="row"><label for="practice-set">${t("set")}</label>
-      <select id="practice-set">${sets.join("")}</select><button id="drill">${t("startSet")}</button></div></div>
+      <select id="practice-set">${sets.join("")}</select><button id="drill">${t("startSet")}</button><button id="mix">${t("mix")}</button></div></div>
       ${renderVideos(selected, run.index)}</section>`;
     panel.querySelector("#leave").onclick = goBack;
     panel.querySelector("#begin").onclick = () => begin(0);
     panel.querySelector("#drill").onclick = () => begin(Number(panel.querySelector("#practice-set").value));
+    panel.querySelector("#mix").onclick = beginMix;
   }
   function renderLesson() {
     const [ru, it, tipRu, tipIt, exercises] = courses[selected][run.index];
     const title = escape(bilingual(ru, it));
     if (run.step === run.end) {
       const successor = run.index + 1;
-      const drill = run.offset > 0;
+      const drill = run.offset > 0 || !!run.queue;
       const canContinue = !drill && successor < courses[selected].length && progress[selected] >= successor;
       panel.innerHTML = `<section class="card"><h1 tabindex="-1">${t(drill ? "practiceDone" : run.revealed ? "solution" : "finish")}</h1>
         <p>${drill ? title : run.revealed ? t("repeat") : successor === courses[selected].length ? t("noNext") : title}</p>
         <div class="row"><button id="leave">${t("back")}</button>
-        <button id="restart">${t(drill ? "repeatSet" : "replay")}</button>
-        ${drill && run.end < exercises.length ? `<button id="next-set" class="primary">${t("next")}</button>` : ""}
+        <button id="restart">${run.queue ? t("mix") : t(drill ? "repeatSet" : "replay")}</button>
+        ${drill && !run.queue && run.end < exercises.length ? `<button id="next-set" class="primary">${t("next")}</button>` : ""}
         ${canContinue ? `<button id="successor" class="primary">${t("next")}</button>` : ""}</div></section>`;
       panel.querySelector("#leave").onclick = goBack;
-      panel.querySelector("#restart").onclick = () => begin(run.offset);
+      panel.querySelector("#restart").onclick = () => run.queue ? beginMix() : begin(run.offset);
       panel.querySelector("#next-set")?.addEventListener("click", () => begin(run.end));
       panel.querySelector("#successor")?.addEventListener("click", () => start(successor));
       panel.querySelector("h1").focus();
       return;
     }
-    const [kind, code, answers, explanationRu, explanationIt, goal] = exercises[run.step];
+    const [kind, code, answers, explanationRu, explanationIt, goal] = currentExercise();
     const [guideCode, guideSteps, guideRes] = window.PRACTICE_GUIDES[selected][run.index];
     const resolved = run.state === "correct" || run.state === "solution";
     const choice = kind === "choice";
     const aim = goal ? bilingual(...goal) : answers[0] === ">=" ? t("compare") : "";
+    const pos = run.queue ? run.step + 1 : run.step - run.offset + 1;
+    const total = run.queue ? run.end : run.end - run.offset;
     panel.innerHTML = `<button class="exit" id="leave">← ${t("back")}</button>
       <section class="card">
       <h1 tabindex="-1">${names[selected]} · ${title}</h1>
-      <p class="muted">${run.step - run.offset + 1}/${run.end - run.offset}</p>
-      <progress value="${run.step - run.offset + Number(resolved)}" max="${run.end - run.offset}" aria-label="${t("completed")}"></progress>
+      <p class="muted">${pos}/${total}</p>
+      <progress value="${pos - 1 + Number(resolved)}" max="${total}" aria-label="${t("completed")}"></progress>
       <p>${escape(bilingual(tipRu, tipIt))}</p>
       <details class="inline-guide"><summary>📖 ${t("example")}</summary>
         <pre><code>${escape(guideCode)}</code></pre>
@@ -263,7 +281,7 @@
         panel.querySelector("h2").setAttribute("tabindex", "-1");
         panel.querySelector("h2").focus();
       } else {
-        if (run.offset === 0 && !run.revealed && progress[selected] === run.index) {
+        if (!run.queue && run.offset === 0 && !run.revealed && progress[selected] === run.index) {
           progress[selected]++;
           write("uq-practice-progress", JSON.stringify(progress));
         }

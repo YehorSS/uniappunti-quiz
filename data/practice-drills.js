@@ -1,4 +1,5 @@
-// Deterministic variants. A stable order keeps practice sets on the same exercises.
+// Deterministic diverse exercises: mixes output, fill, and choice with step-by-step RU/IT traces.
+// Stable order keeps practice sets reproducible and check.js verifies 500 unique code snippets per language.
 (() => {
   const snippets = {
     java: {
@@ -23,91 +24,722 @@
       array: values => "std::vector<int> v{" + values.join(", ") + "};"
     }
   };
-  const output = (code, answer, ru, it) => ["output", code, [String(answer)], ru, it];
 
-  function exercise(id, topic, n) {
-    const { print, inline, variable, loop, array } = snippets[id];
-    const a = n + 4;
-    const b = n % 8 + 2;
-    const flavor = n % 4;
-    if (topic === 0) {
-      const tags = ["item", "test", "box", "line"];
-      const label = tags[flavor];
-      if (flavor === 0) return output(print(JSON.stringify(label + "-" + a)), label + "-" + a,
-        "Перепиши текст внутри кавычек.", "Copia il testo fra virgolette.");
-      if (flavor === 1) return output(inline(JSON.stringify(label)) + "\n" + print(a), label + a,
-        "Первая команда не переносит строку. Число стоит сразу после слова.", "La prima stampa non va a capo. Il numero segue subito la parola.");
-      if (flavor === 2) return output(print(JSON.stringify(label)) + "\n" + print(a), label + "\n" + a,
-        "Две команды с переносом дают две строки.", "Due stampe con a capo producono due righe.");
-      return output(inline(a) + "\n" + inline(JSON.stringify(":")) + "\n" + print(b), a + ":" + b,
-        "До последнего вывода переноса нет. Порядок: число, двоеточие, число.", "Prima dell'ultima stampa non ci sono a capo. Ordine: numero, due punti, numero.");
+  const output = (code, answer, ru, it) => ["output", code, [String(answer)], ru, it];
+  const fill = (code, answers, ru, it, goalRu, goalIt) => ["fill", code, answers, ru, it, [goalRu, goalIt]];
+  const choice = (code, answers, ru, it, goalRu, goalIt) => ["choice", code, answers, ru, it, [goalRu, goalIt]];
+
+  function topic0(id, n) {
+    const { print, inline } = snippets[id];
+    const a = n + 3;
+    const b = (n % 7) + 2;
+    const k = n % 10;
+    const tags = ["code", "lab", "unit", "task", "step", "run", "out", "box", "msg", "row"];
+    const tag = tags[n % tags.length];
+
+    if (k === 0) {
+      return output(
+        print(JSON.stringify(tag + "-" + a)),
+        tag + "-" + a,
+        `1) Кавычки обозначают строковый литерал и сами не печатаются.\n2) На экран выведется ровно содержимое внутри кавычек: ${tag}-${a}.`,
+        `1) Le virgolette delimitano la stringa e non vengono stampate.\n2) In uscita compare esattamente: ${tag}-${a}.`
+      );
     }
-    if (topic === 1) {
-      const op = ["+=", "-=", "*=", "/="][flavor];
-      const sym = ["+", "−", "×", "/"][flavor];
-      const value = [a + b, a - b, a * b, Math.trunc(a / b)][flavor];
-      const divRu = flavor === 3 ? ` (целочисленное деление: ${a} / ${b} = ${(a / b).toFixed(2)}, дробную часть просто отбрасываем → ${value})` : "";
-      const divIt = flavor === 3 ? ` (divisione tra interi: ${a} / ${b} = ${(a / b).toFixed(2)}, la parte decimale si tronca → ${value})` : "";
-      return output(variable("x", a, true) + "\nx " + op + " " + b + ";\n" + print("x"), value,
-        "1) Сначала в переменной x лежит " + a + ".\n2) Запись x " + op + " " + b + " означает x = x " + sym + " " + b + " → " + a + " " + sym + " " + b + " = " + value + divRu + ".\n3) В конце печатаем новое значение x: " + value + ".",
-        "1) All'inizio x vale " + a + ".\n2) x " + op + " " + b + " significa x = x " + sym + " " + b + " → " + a + " " + sym + " " + b + " = " + value + divIt + ".\n3) Alla fine si stampa il nuovo x: " + value + ".");
+    if (k === 1) {
+      return output(
+        inline(JSON.stringify(tag)) + "\n" + print(a),
+        tag + a,
+        `1) Первая команда печатает ${tag} БЕЗ переноса строки.\n2) Вторая печатает ${a} сразу вплотную на той же строке → ${tag}${a}.`,
+        `1) La prima stampa scrive ${tag} SENZA andare a capo.\n2) La seconda stampa ${a} subito dopo sulla stessa riga → ${tag}${a}.`
+      );
     }
-    if (topic === 2) {
-      const threshold = a + (Math.floor(n / 4) % 3) - 1;
-      const test = [a % 3 === 0, a > threshold, a === threshold, a <= threshold][flavor];
-      const cond = ["x % 3 == 0", "x > " + threshold, "x == " + threshold, "x <= " + threshold][flavor];
-      const evalRu = flavor === 0 ? `Остаток ${a} % 3 = ${a % 3} (${test ? "равен 0 → истина" : "не равен 0 → ложь"})` : `${a} ${["", ">", "==", "<="][flavor]} ${threshold} — это ${test ? "истина" : "ложь"}`;
-      const evalIt = flavor === 0 ? `Resto ${a} % 3 = ${a % 3} (${test ? "uguale a 0 → vero" : "diverso da 0 → falso"})` : `${a} ${["", ">", "==", "<="][flavor]} ${threshold} è ${test ? "vero" : "falso"}`;
-      const code = variable("x", a) + "\n" + (id === "rust" ? "if " + cond : "if (" + cond + ")") +
-        ' {\n    ' + print('"A"') + '\n} else {\n    ' + print('"B"') + "\n}";
-      return output(code, test ? "A" : "B",
-        "1) Подставляем x = " + a + " в условие " + cond + ".\n2) " + evalRu + ".\n3) " + (test ? "Условие истинно → выполняется ветка if, печатаем A." : "Условие ложно → пропускаем if и идём в else, печатаем B."),
-        "1) Sostituiamo x = " + a + " in " + cond + ".\n2) " + evalIt + ".\n3) " + (test ? "Vero → eseguiamo il ramo if e stampiamo A." : "Falso → saltiamo if, entriamo in else e stampiamo B."));
+    if (k === 2) {
+      return output(
+        print(JSON.stringify(tag)) + "\n" + print(a),
+        tag + "\n" + a,
+        `1) Первая команда печатает ${tag} и переводит курсор на новую строку.\n2) Вторая печатает ${a} уже на второй строке.`,
+        `1) La prima stampa scrive ${tag} e va a capo.\n2) La seconda scrive ${a} sulla riga successiva.`
+      );
     }
-    if (topic === 3) {
-      const length = n % 5 + 2;
-      const values = Array.from({ length }, (_, i) => a + i);
-      if (flavor === 0) return output(loop(a, a + length, inline("i")), values.join(""),
-        "1) Цикл идёт от " + a + " до " + (a + length) + " (правая граница " + (a + length) + " НЕ включается).\n2) Значения i по шагам: " + values.join(", ") + ".\n3) Печать без переноса строки и пробелов склеивает их подряд: " + values.join("") + ".",
-        "1) Il ciclo va da " + a + " fino a " + (a + length) + " escluso.\n2) Valori di i passo per passo: " + values.join(", ") + ".\n3) La stampa senza a capo li unisce di seguito: " + values.join("") + ".");
-      const update = ["", "s += i;", "s += 1;", "s += i % 2;"][flavor];
-      const added = values.map(i => flavor === 1 ? i : flavor === 2 ? 1 : i % 2);
-      let acc = 0;
-      const trace = values.map((v, idx) => { const prev = acc; acc += added[idx]; return `i=${v}: s = ${prev} + ${added[idx]} = ${acc}`; }).join("; ");
-      return output(variable("s", 0, true) + "\n" + loop(a, a + length, update) + "\n" + print("s"),
-        acc,
-        "1) В начале s = 0, цикл перебирает i = " + values.join(", ") + ".\n2) По шагам (" + update + "): " + trace + ".\n3) После цикла печатаем s = " + acc + ".",
-        "1) All'inizio s = 0, il ciclo visita i = " + values.join(", ") + ".\n2) Passo per passo (" + update + "): " + trace + ".\n3) Alla fine si stampa s = " + acc + ".");
+    if (k === 3) {
+      return output(
+        print(`${a} + ${b} * 2`),
+        a + b * 2,
+        `1) Сначала выполняется умножение (приоритет выше сложения): ${b} × 2 = ${b * 2}.\n2) Потом сложение: ${a} + ${b * 2} = ${a + b * 2}.`,
+        `1) Prima la moltiplicazione (ha precedenza sulla somma): ${b} × 2 = ${b * 2}.\n2) Poi la somma: ${a} + ${b * 2} = ${a + b * 2}.`
+      );
     }
-    const index = Math.floor(n / 4) % 3;
-    const values = [a, a + b, a + b * 2];
-    const idxMap = values.map((v, i) => `v[${i}]=${v}`).join(", ");
-    if (flavor === 0) return output(array(values) + "\n" + print("v[" + index + "]"), values[index],
-      "Индексы в массиве всегда начинаются с 0: " + idxMap + ".\nПоэтому v[" + index + "] = " + values[index] + ".",
-      "Gli indici partono sempre da 0: " + idxMap + ".\nQuindi v[" + index + "] = " + values[index] + ".");
-    if (id === "rust" && flavor === 3) return output(
-      'fn conta(s: &str) -> usize { s.len() }\n// main\nlet parola = String::from("rs' + a + '");\n' +
-      print("conta(&parola)") + "\n" + print("parola"), String("rs" + a).length + "\nrs" + a,
-      "1) &parola передаёт ссылку (заимствование) без передачи владения.\n2) s.len() считает длину строки \"rs" + a + "\" = " + String("rs" + a).length + " и печатает это число.\n3) Так как владение осталось у parola, вторая строка спокойно печатает rs" + a + ".",
-      "1) &parola passa un riferimento (prestito) senza spostare la proprietà.\n2) s.len() conta i caratteri di \"rs" + a + "\" = " + String("rs" + a).length + ".\n3) parola è ancora valida, quindi la seconda riga stampa rs" + a + ".");
-    if (id === "cpp" && flavor === 3) return output(
-      "void cambia(int& x) { x += " + b + "; }\n// main\n" + array(values) + "\ncambia(v[" + index + "]);\n" + print("v[" + index + "]"),
-      values[index] + b,
-      "1) Индексы с нуля: " + idxMap + " → v[" + index + "] = " + values[index] + ".\n2) Параметр int& x — ссылка на сам элемент (не копия!), поэтому x += " + b + " меняет v[" + index + "] на " + values[index] + " + " + b + " = " + (values[index] + b) + ".",
-      "1) Indici da 0: " + idxMap + " → v[" + index + "] = " + values[index] + ".\n2) int& x è un riferimento all'elemento originale, quindi x += " + b + " lo cambia in " + values[index] + " + " + b + " = " + (values[index] + b) + ".");
-    const expression = flavor === 1 ? "x * " + b : flavor === 2 ? "x + " + b : "x - " + b;
-    const resVal = flavor === 1 ? values[index] * b : flavor === 2 ? values[index] + b : values[index] - b;
-    const fn = id === "rust" ? "fn calcola(x: i32) -> i32 { " + expression + " }" :
-      (id === "java" ? "static " : "") + "int calcola(int x) { return " + expression + "; }";
-    return output(fn + "\n// main\n" + array(values) + "\n" + print("calcola(v[" + index + "])"),
-      resVal,
-      "1) Индексы с нуля: " + idxMap + " → v[" + index + "] = " + values[index] + ".\n2) Передаём " + values[index] + " в функцию calcola вместо x.\n3) Считаем " + expression.replace("x", String(values[index])) + " = " + resVal + ".",
-      "1) Indici da 0: " + idxMap + " → v[" + index + "] = " + values[index] + ".\n2) Passiamo " + values[index] + " a calcola al posto di x.\n3) Calcoliamo " + expression.replace("x", String(values[index])) + " = " + resVal + ".");
+    if (k === 4) {
+      if (id === "java") {
+        return output(
+          `System.out.println("${tag}" + ${a} + ${b});`,
+          `${tag}${a}${b}`,
+          `1) В Java оператор + вычисляется слева направо.\n2) "${tag}" + ${a} становится строкой "${tag}${a}".\n3) "${tag}${a}" + ${b} склеивается в "${tag}${a}${b}" (числа не складываются!).`,
+          `1) In Java + si valuta da sinistra a destra.\n2) "${tag}" + ${a} diventa la stringa "${tag}${a}".\n3) "${tag}${a}" + ${b} concatena in "${tag}${a}${b}" (i numeri non si sommano!).`
+        );
+      }
+      if (id === "rust") {
+        return output(
+          `println!("{}:{}={}", "${tag}", ${a}, ${a + b});`,
+          `${tag}:${a}=${a + b}`,
+          `1) Подставляем аргументы в фигурные скобки {} слева направо: "${tag}", ${a}, ${a + b}.\n2) Двоеточие и знак = остаются на месте → ${tag}:${a}=${a + b}.`,
+          `1) Sostituiamo gli argomenti nelle {} da sinistra a destra: "${tag}", ${a}, ${a + b}.\n2) Due punti e = restano nel testo → ${tag}:${a}=${a + b}.`
+        );
+      }
+      return output(
+        `std::cout << "${tag}=" << (${a} + ${b}) << "!";`,
+        `${tag}=${a + b}!`,
+        `1) Первый << печатает "${tag}=".\n2) Скобки (${a} + ${b}) дают ${a + b}.\n3) Последний << дописывает "!" без переноса → ${tag}=${a + b}!.`,
+        `1) Il primo << stampa "${tag}=".\n2) (${a} + ${b}) vale ${a + b}.\n3) L'ultimo << aggiunge "!" → ${tag}=${a + b}!.`
+      );
+    }
+    if (k === 5) {
+      if (id === "java") {
+        return output(
+          `System.out.println(${a} + ${b} + "${tag}");`,
+          `${a + b}${tag}`,
+          `1) Слева стоят два числа: сначала выполняется сложение ${a} + ${b} = ${a + b}.\n2) Затем число ${a + b} склеивается со строкой "${tag}" → ${a + b}${tag}.`,
+          `1) A sinistra ci sono due numeri: prima si somma ${a} + ${b} = ${a + b}.\n2) Poi ${a + b} si concatena con "${tag}" → ${a + b}${tag}.`
+        );
+      }
+      if (id === "rust") {
+        return output(
+          `println!("{1}-{0}", ${a}, "${tag}");`,
+          `${tag}-${a}`,
+          `1) В Rust {0} — первый аргумент (${a}), а {1} — второй ("${tag}").\n2) Они переставлены местами, поэтому выведется ${tag}-${a}.`,
+          `1) In Rust {0} è il primo argomento (${a}), {1} è il secondo ("${tag}").\n2) L'ordine è invertito, quindi stampa ${tag}-${a}.`
+        );
+      }
+      return output(
+        `std::cout << ${a} << "\\n" << ${b};`,
+        `${a}\n${b}`,
+        `1) Сначала печатается ${a}.\n2) Спецсимвол "\\n" переводит вывод на новую строку.\n3) На новой строке печатается ${b}.`,
+        `1) Prima stampa ${a}.\n2) "\\n" manda a capo.\n3) Sulla riga nuova stampa ${b}.`
+      );
+    }
+    if (k === 6) {
+      const code = id === "java" ? `System.out.___("${tag}${a}");\nSystem.out.println(${b});`
+        : id === "rust" ? `___!("${tag}${a}");\nprintln!("{}", ${b});`
+        : `std::cout ___ "${tag}${a}" << ${b};`;
+      const ans = id === "java" ? ["print"] : id === "rust" ? ["print"] : ["<<"];
+      return fill(
+        code,
+        ans,
+        id === "cpp"
+          ? `В C++ оператор << направляет данные в поток std::cout.`
+          : `Нужна команда print (без ln), чтобы после "${tag}${a}" НЕ было переноса строки.`,
+        id === "cpp"
+          ? `In C++ l'operatore << invia i dati al flusso std::cout.`
+          : `Serve print (senza ln) per NON andare a capo dopo "${tag}${a}".`,
+        id === "cpp" ? `Направь "${tag}${a}" в поток вывода.` : `Напечатай "${tag}${a}" и ${b} на ОДНОЙ строке.`,
+        id === "cpp" ? `Invia "${tag}${a}" al flusso di uscita.` : `Stampa "${tag}${a}" e ${b} sulla STESSA riga.`
+      );
+    }
+    if (k === 7) {
+      const code = id === "java" ? `System.out.___("${tag}"); // ${a}\nSystem.out.println(${b});`
+        : id === "rust" ? `___!("${tag}"); // ${a}\nprintln!("{}", ${b});`
+        : `std::cout << "${tag}" << ___ << ${b}; // ${a}`;
+      const opts = id === "java" ? ["println", "print", "read"]
+        : id === "rust" ? ["println", "print", "format"]
+        : ["'\\n'", "' '", "0"];
+      return choice(
+        code,
+        opts,
+        `Чтобы ${b} оказалось на новой строке, после "${tag}" нужен перевод строки (${opts[0]}).`,
+        `Per stampare ${b} a capo serve un a capo dopo "${tag}" (${opts[0]}).`,
+        `Сделай так, чтобы "${tag}" и ${b} вывелись на ДВУХ разных строках.`,
+        `Fai in modo che "${tag}" e ${b} escano su DUE righe diverse.`
+      );
+    }
+    if (k === 8) {
+      return output(
+        inline(a) + "\n" + inline(JSON.stringify("-")) + "\n" + print(b),
+        `${a}-${b}`,
+        `1) Первые две команды не переносят строку: выводится ${a}, затем "-".\n2) Третья дописывает ${b} в ту же строку → ${a}-${b}.`,
+        `1) Le prime due stampe non vanno a capo: esce ${a}, poi "-".\n2) La terza aggiunge ${b} sulla stessa riga → ${a}-${b}.`
+      );
+    }
+    return output(
+      print(`(${a} + ${b}) * 2`),
+      (a + b) * 2,
+      `1) Скобки выполняются первыми: ${a} + ${b} = ${a + b}.\n2) Умножаем результат на 2: ${a + b} × 2 = ${(a + b) * 2}.`,
+      `1) Le parentesi hanno precedenza: ${a} + ${b} = ${a + b}.\n2) Moltiplichiamo per 2: ${a + b} × 2 = ${(a + b) * 2}.`
+    );
   }
+
+  function topic1(id, n) {
+    const { print, variable } = snippets[id];
+    const a = n + 5;
+    const b = (n % 6) + 2;
+    const c = (n % 4) + 2;
+    const k = n % 10;
+
+    if (k === 0) {
+      const op = ["+=", "-=", "*="][n % 3];
+      const sym = ["+", "−", "×"][n % 3];
+      const val = [a + b, a - b, a * b][n % 3];
+      return output(
+        `${variable("x", a, true)}\nx ${op} ${b};\n${print("x")}`,
+        val,
+        `1) Сначала x = ${a}.\n2) x ${op} ${b} — сокращение для x = x ${sym} ${b} → ${a} ${sym} ${b} = ${val}.\n3) Печатаем ${val}.`,
+        `1) All'inizio x = ${a}.\n2) x ${op} ${b} equivale a x = x ${sym} ${b} → ${a} ${sym} ${b} = ${val}.\n3) Si stampa ${val}.`
+      );
+    }
+    if (k === 1) {
+      const q = Math.trunc(a / b);
+      return output(
+        `${variable("a", a)}\n${variable("b", b)}\n${print("a / b")}`,
+        q,
+        `1) Оба числа a = ${a} и b = ${b} — целые.\n2) При целочисленном делении ${a} / ${b} = ${(a / b).toFixed(2)} дробная часть отбрасывается (без округления вверх!) → ${q}.`,
+        `1) Sia a = ${a} sia b = ${b} sono interi.\n2) La divisione intera ${a} / ${b} = ${(a / b).toFixed(2)} tronca la parte decimale → ${q}.`
+      );
+    }
+    if (k === 2) {
+      const rem = a % b;
+      return output(
+        `${variable("a", a)}\n${variable("b", b)}\n${print("a % b")}`,
+        rem,
+        `1) Оператор % возвращает ОСТАТОК от деления.\n2) ${a} = ${b} × ${Math.trunc(a / b)} + ${rem}, значит остаток равен ${rem}.`,
+        `1) L'operatore % calcola il RESTO della divisione.\n2) ${a} = ${b} × ${Math.trunc(a / b)} + ${rem}, quindi il resto è ${rem}.`
+      );
+    }
+    if (k === 3) {
+      const x1 = a;
+      const y1 = x1 + b;
+      const x2 = y1 - c;
+      return output(
+        `${variable("x", x1, true)}\n${variable("y", `x + ${b}`)}\nx = y - ${c};\n${print("x")}`,
+        x2,
+        `1) x = ${x1}.\n2) y = x + ${b} = ${x1} + ${b} = ${y1}.\n3) x перезаписывается: x = y − ${c} = ${y1} − ${c} = ${x2}.`,
+        `1) x = ${x1}.\n2) y = x + ${b} = ${x1} + ${b} = ${y1}.\n3) x viene aggiornato: x = y − ${c} = ${y1} − ${c} = ${x2}.`
+      );
+    }
+    if (k === 4) {
+      const res = a + b * c;
+      return output(
+        `${variable("x", `${a} + ${b} * ${c}`)}\n${print("x")}`,
+        res,
+        `1) Умножение выполняется раньше сложения: ${b} × ${c} = ${b * c}.\n2) Складываем: ${a} + ${b * c} = ${res}.`,
+        `1) La moltiplicazione viene prima della somma: ${b} × ${c} = ${b * c}.\n2) Sommiamo: ${a} + ${b * c} = ${res}.`
+      );
+    }
+    if (k === 5) {
+      if (id === "rust") {
+        const fin = a * 2 + b;
+        return output(
+          `let x = ${a};\nlet x = x * 2;\nlet x = x + ${b};\nprintln!("{}", x);`,
+          fin,
+          `1) В Rust повторный let (shadowing) создаёт новую переменную с тем же именем даже без mut.\n2) x: ${a} → ${a * 2} → ${fin}.`,
+          `1) In Rust un nuovo let (shadowing) crea una nuova variabile con lo stesso nome anche senza mut.\n2) x: ${a} → ${a * 2} → ${fin}.`
+        );
+      }
+      const fin = a + 1;
+      const code = `${variable("x", a)}\nint y = x++;\n${print("y")}\n${print("x")}`;
+      return output(
+        code,
+        `${a}\n${fin}`,
+        `1) Постфиксный x++ СНАЧАЛА отдаёт старое значение x (${a}) в переменную y, и только ПОТОМ увеличивает x до ${fin}.\n2) Поэтому печатается ${a}, а затем ${fin}.`,
+        `1) x++ postfisso PRIMA assegna a y il vecchio valore (${a}), POI incrementa x a ${fin}.\n2) Quindi stampa ${a} e poi ${fin}.`
+      );
+    }
+    if (k === 6) {
+      if (id === "rust") {
+        return choice(
+          `let ___ score = ${a};\nscore += ${b};`,
+          ["mut", "const", "val"],
+          `В Rust переменные по умолчанию неизменяемы. Чтобы менять score через +=, нужно ключевое слово mut.`,
+          `In Rust le variabili sono immutabili di default. Per modificare score con += serve mut.`,
+          `Разреши изменять переменную score после создания.`,
+          `Consenti di modificare la variabile score.`
+        );
+      }
+      const typeName = id === "java" ? "boolean" : "bool";
+      const wrongType = id === "java" ? "bool" : "boolean";
+      return choice(
+        `___ ok = (${a} > ${b});`,
+        [typeName, "int", wrongType],
+        `Сравнение ${a} > ${b} даёт логическое значение true/false — для него в ${id === "java" ? "Java" : "C++"} используется тип ${typeName}.`,
+        `Il confronto ${a} > ${b} produce true/false: in ${id === "java" ? "Java" : "C++"} il tipo è ${typeName}.`,
+        `Выбери правильный тип для хранения true/false.`,
+        `Scegli il tipo corretto per un valore vero/falso.`
+      );
+    }
+    if (k === 7) {
+      const target = a + b;
+      return fill(
+        `${variable("n", a, true)}\nn ___ ${b};\n// n == ${target}`,
+        ["+="],
+        `Чтобы увеличить n с ${a} до ${target} (прибавив ${b}), нужен оператор +=.`,
+        `Per aumentare n da ${a} a ${target} (aggiungendo ${b}) serve l'operatore +=.`,
+        `Впиши составной оператор, чтобы прибавить ${b} к n.`,
+        `Inserisci l'operatore composto per aggiungere ${b} a n.`
+      );
+    }
+    if (k === 8) {
+      const code = `${variable("a", a, true)}\n${variable("b", b, true)}\n${variable("t", "a")}\na = b;\nb = t;\n${print("a")}\n${print("b")}`;
+      return output(
+        code,
+        `${b}\n${a}`,
+        `1) Это классический обмен (swap) через временную переменную t.\n2) t сохраняет ${a}, затем a получает ${b}, а b получает t (${a}).\n3) Вывод: сначала ${b}, потом ${a}.`,
+        `1) È lo scambio classico (swap) tramite variabile temporanea t.\n2) t salva ${a}, poi a prende ${b} e b prende t (${a}).\n3) Stampa ${b}, poi ${a}.`
+      );
+    }
+    const q = Math.trunc(a / b);
+    const r = a % b;
+    return output(
+      `${variable("q", `${a} / ${b}`)}\n${variable("r", `${a} % ${b}`)}\n${print("q + r")}`,
+      q + r,
+      `1) Целая часть деления: q = ${a} / ${b} = ${q}.\n2) Остаток от деления: r = ${a} % ${b} = ${r}.\n3) Сумма: q + r = ${q} + ${r} = ${q + r}.`,
+      `1) Quoziente intero: q = ${a} / ${b} = ${q}.\n2) Resto: r = ${a} % ${b} = ${r}.\n3) Somma: q + r = ${q} + ${r} = ${q + r}.`
+    );
+  }
+
+  function topic2(id, n) {
+    const { print, variable } = snippets[id];
+    const x = n + 4;
+    const lo = x - (n % 3);
+    const hi = lo + 4;
+    const k = n % 10;
+    const ifWrap = cond => (id === "rust" ? `if ${cond}` : `if (${cond})`);
+
+    if (k === 0) {
+      const res = x < 12 ? "S" : x < 24 ? "M" : "L";
+      const code = `${variable("x", x)}\n${ifWrap("x < 12")} {\n    ${print('"S"')}\n} else ${ifWrap("x < 24")} {\n    ${print('"M"')}\n} else {\n    ${print('"L"')}\n}`;
+      return output(
+        code,
+        res,
+        `1) Подставляем x = ${x}.\n2) Проверяем сверху вниз: x < 12 (${x < 12}), ${x < 12 ? "сразу срабатывает первая ветка" : `идём дальше: x < 24 (${x < 24})`} → печатаем ${res}.`,
+        `1) Sostituiamo x = ${x}.\n2) Controlliamo dall'alto: x < 12 (${x < 12}), ${x < 12 ? "entra nel primo ramo" : `poi x < 24 (${x < 24})`} → stampa ${res}.`
+      );
+    }
+    if (k === 1) {
+      const ok = x >= lo && x <= hi;
+      const code = `${variable("x", x)}\n${ifWrap(`x >= ${lo} && x <= ${hi}`)} {\n    ${print('"IN"')}\n} else {\n    ${print('"OUT"')}\n}`;
+      return output(
+        code,
+        ok ? "IN" : "OUT",
+        `1) Оператор && (И) истинен, только когда ОБЕ части истинны.\n2) ${x} >= ${lo} (${x >= lo}) и ${x} <= ${hi} (${x <= hi}) → ${ok ? "оба истинны → IN" : "есть ложь → OUT"}.`,
+        `1) && (AND) è vero solo se ENTRAMBE le parti sono vere.\n2) ${x} >= ${lo} (${x >= lo}) e ${x} <= ${hi} (${x <= hi}) → ${ok ? "vero → IN" : "falso → OUT"}.`
+      );
+    }
+    if (k === 2) {
+      const ok = x % 2 === 0 || x % 5 === 0;
+      const code = `${variable("x", x)}\n${ifWrap("x % 2 == 0 || x % 5 == 0")} {\n    ${print('"OK"')}\n} else {\n    ${print('"NO"')}\n}`;
+      return output(
+        code,
+        ok ? "OK" : "NO",
+        `1) Оператор || (ИЛИ) истинен, если верна ХОТЯ БЫ ОДНА часть.\n2) ${x} % 2 == 0 (${x % 2 === 0}), ${x} % 5 == 0 (${x % 5 === 0}) → итог ${ok} → ${ok ? "OK" : "NO"}.`,
+        `1) || (OR) è vero se ALMENO UNA parte è vera.\n2) ${x} % 2 == 0 (${x % 2 === 0}), ${x} % 5 == 0 (${x % 5 === 0}) → ${ok} → ${ok ? "OK" : "NO"}.`
+      );
+    }
+    if (k === 3) {
+      const ok = !(x % 3 === 0);
+      const code = `${variable("x", x)}\n${ifWrap("!(x % 3 == 0)")} {\n    ${print('"A"')}\n} else {\n    ${print('"B"')}\n}`;
+      return output(
+        code,
+        ok ? "A" : "B",
+        `1) Сначала считаем внутри скобок: ${x} % 3 = ${x % 3}, значит (x % 3 == 0) равно ${!ok}.\n2) Оператор ! переворачивает значение на противоположное → ${ok} → печатаем ${ok ? "A" : "B"}.`,
+        `1) Prima calcoliamo le parentesi: ${x} % 3 = ${x % 3}, quindi (x % 3 == 0) vale ${!ok}.\n2) ! inverte il risultato → ${ok} → stampa ${ok ? "A" : "B"}.`
+      );
+    }
+    if (k === 4) {
+      const v1 = x + 1, v2 = x - 1, cond = x % 2 === 0;
+      const ans = cond ? v1 : v2;
+      const code = id === "rust"
+        ? `let x = ${x};\nlet r = if x % 2 == 0 { ${v1} } else { ${v2} };\nprintln!("{}", r);`
+        : `${variable("x", x)}\nint r = (x % 2 == 0) ? ${v1} : ${v2};\n${print("r")}`;
+      return output(
+        code,
+        ans,
+        `1) ${id === "rust" ? "Выражение if/else" : "Тернарный оператор (условие ? да : нет)"} выбирает одно из двух значений.\n2) ${x} % 2 == 0 — ${cond ? "истина, берём первое" : "ложь, берём второе"} → ${ans}.`,
+        `1) ${id === "rust" ? "L'espressione if/else" : "L'operatore ternario (cond ? sì : no)"} sceglie tra due valori.\n2) ${x} % 2 == 0 è ${cond ? "vero → primo valore" : "falso → secondo valore"} → ${ans}.`
+      );
+    }
+    if (k === 5) {
+      const code = id === "rust"
+        ? `let x = ${x};\nlet ok = x >= 10 ___ x <= 20;`
+        : `${variable("x", x)}\n${id === "java" ? "boolean" : "bool"} ok = x >= 10 ___ x <= 20;`;
+      return choice(
+        code,
+        ["&&", "||", "=="],
+        `Чтобы число попало внутрь диапазона [10, 20], должны выполняться ОБА условия одновременно → оператор && (И).`,
+        `Perché x sia nell'intervallo [10, 20] devono valere ENTRAMBE le condizioni → && (AND).`,
+        `Выбери оператор, чтобы проверить: x от 10 до 20 включительно.`,
+        `Scegli l'operatore per verificare che x sia tra 10 e 20 inclusi.`
+      );
+    }
+    if (k === 6) {
+      const code = id === "rust"
+        ? `let x = ${x};\nif x ___ 0 { println!("non-zero"); }`
+        : `${variable("x", x)}\nif (x ___ 0) ${print('"non-zero"')}`;
+      return fill(
+        code,
+        ["!="],
+        `Оператор «не равно» записывается как !=.`,
+        `L'operatore «diverso da» si scrive !=.`,
+        `Впиши оператор сравнения «не равно».`,
+        `Inserisci l'operatore di confronto «diverso da».`
+      );
+    }
+    if (k === 7) {
+      const d = x % 3;
+      const ans = d === 0 ? "zero" : d === 1 ? "uno" : "altro";
+      const code = id === "rust"
+        ? `let d = ${x} % 3;\nlet s = match d {\n    0 => "zero",\n    1 => "uno",\n    _ => "altro",\n};\nprintln!("{}", s);`
+        : `${variable("d", `${x} % 3`)}\nswitch (d) {\n    case 0: ${print('"zero"')} break;\n    case 1: ${print('"uno"')} break;\n    default: ${print('"altro"')}\n}`;
+      return output(
+        code,
+        ans,
+        `1) Считаем остаток: d = ${x} % 3 = ${d}.\n2) Ищем ветку для ${d} (${d === 2 ? "совпадений нет → ветка по умолчанию" : "точное совпадение"}) → печатаем ${ans}.`,
+        `1) Calcoliamo il resto: d = ${x} % 3 = ${d}.\n2) Cerchiamo il ramo per ${d} (${d === 2 ? "nessun caso → default/_" : "corrispondenza esatta"}) → stampa ${ans}.`
+      );
+    }
+    if (k === 8) {
+      const t = x + (n % 2 === 0 ? -2 : 2);
+      const ans = x > t ? (x % 2 === 0 ? "P" : "D") : "N";
+      const code = `${variable("x", x)}\n${ifWrap(`x > ${t}`)} {\n    ${ifWrap("x % 2 == 0")} { ${print('"P"')} } else { ${print('"D"')} }\n} else {\n    ${print('"N"')}\n}`;
+      return output(
+        code,
+        ans,
+        `1) Внешнее условие: ${x} > ${t} — ${x > t ? "истина, заходим внутрь" : "ложь, сразу идём в внешний else → N"}.${x > t ? `\n2) Внутреннее условие: ${x} % 2 == 0 — ${x % 2 === 0 ? "истина → P" : "ложь → D"}.` : ""}`,
+        `1) Condizione esterna: ${x} > ${t} è ${x > t ? "vera, entriamo" : "falsa, andiamo nell'else esterno → N"}.${x > t ? `\n2) Condizione interna: ${x} % 2 == 0 è ${x % 2 === 0 ? "vera → P" : "falsa → D"}.` : ""}`
+      );
+    }
+    const code = id === "rust"
+      ? `let x = ${x};\nlet ok = x < 0 ___ x > 100;`
+      : `${variable("x", x)}\n${id === "java" ? "boolean" : "bool"} ok = x < 0 ___ x > 100;`;
+    return choice(
+      code,
+      ["||", "&&", "!="],
+      `Число не может быть одновременно < 0 и > 100, поэтому для проверки «вне диапазона» нужно ИЛИ (||).`,
+      `Un numero non può essere insieme < 0 e > 100: per verificare «fuori intervallo» serve OR (||).`,
+      `Выбери оператор, чтобы поймать значение вне [0, 100].`,
+      `Scegli l'operatore per rilevare un valore fuori da [0, 100].`
+    );
+  }
+
+  function topic3(id, n) {
+    const { print, inline, variable, loop } = snippets[id];
+    const step = Math.floor(n / 10);
+    const a = step + 1;
+    const len = (step % 3) + 3;
+    const k = n % 10;
+
+    if (k === 0) {
+      const vals = Array.from({ length: len }, (_, i) => a + i);
+      return output(
+        loop(a, a + len, inline("i")),
+        vals.join(""),
+        `1) Цикл идёт от ${a} до ${a + len} (правая граница ${a + len} не включается).\n2) Значения i: ${vals.join(", ")}.\n3) Печать без переноса склеивает их: ${vals.join("")}.`,
+        `1) Il ciclo va da ${a} a ${a + len} escluso.\n2) Valori di i: ${vals.join(", ")}.\n3) Stampa continua: ${vals.join("")}.`
+      );
+    }
+    if (k === 1) {
+      const vals = Array.from({ length: len }, (_, i) => a + i);
+      let s = 0;
+      const trace = vals.map(i => { const p = s; s += i; return `i=${i} → s=${p}+${i}=${s}`; }).join("; ");
+      return output(
+        `${variable("s", 0, true)}\n${loop(a, a + len, "s += i;")}\n${print("s")}`,
+        s,
+        `1) В начале s = 0.\n2) Шаги цикла: ${trace}.\n3) Итог: ${s}.`,
+        `1) All'inizio s = 0.\n2) Passi: ${trace}.\n3) Risultato: ${s}.`
+      );
+    }
+    if (k === 2) {
+      // countdown loop
+      const start = a + len;
+      const vals = Array.from({ length: len }, (_, i) => start - i);
+      const code = id === "rust"
+        ? `for i in (${a + 1}..=${start}).rev() {\n    print!("{}", i);\n}`
+        : `for (int i = ${start}; i > ${a}; i--) {\n    ${inline("i")}\n}`;
+      return output(
+        code,
+        vals.join(""),
+        `1) Цикл идёт В ОБРАТНУЮ сторону от ${start} вниз до ${a + 1}.\n2) По шагам: ${vals.join(", ")} → ${vals.join("")}.`,
+        `1) Il ciclo conta ALL'INDIETRO da ${start} fino a ${a + 1}.\n2) Passi: ${vals.join(", ")} → ${vals.join("")}.`
+      );
+    }
+    if (k === 3) {
+      // step by 2
+      const end = a + len * 2;
+      const vals = [];
+      for (let i = a; i < end; i += 2) vals.push(i);
+      const sum = vals.reduce((acc, v) => acc + v, 0);
+      const code = id === "rust"
+        ? `let mut s = 0;\nfor i in (${a}..${end}).step_by(2) {\n    s += i;\n}\nprintln!("{}", s);`
+        : `${variable("s", 0, true)}\nfor (int i = ${a}; i < ${end}; i += 2) {\n    s += i;\n}\n${print("s")}`;
+      return output(
+        code,
+        sum,
+        `1) Шаг цикла равен 2, поэтому i принимает значения: ${vals.join(", ")}.\n2) Складываем: ${vals.join(" + ")} = ${sum}.`,
+        `1) Il passo è 2, quindi i assume i valori: ${vals.join(", ")}.\n2) Somma: ${vals.join(" + ")} = ${sum}.`
+      );
+    }
+    if (k === 4) {
+      // while doubling
+      const limit = step * 3 + 10;
+      let x = (step % 3) + 1;
+      const steps = [x];
+      while (x < limit) { x *= 2; steps.push(x); }
+      const code = `${variable("x", steps[0], true)}\n${id === "rust" ? `while x < ${limit}` : `while (x < ${limit})`} {\n    x *= 2;\n}\n${print("x")}`;
+      return output(
+        code,
+        x,
+        `1) Пока x < ${limit}, удваиваем x.\n2) Значения x: ${steps.join(" → ")}.\n3) На ${x} условие ${x} < ${limit} ложно — выходим из цикла и печатаем ${x}.`,
+        `1) Finché x < ${limit}, raddoppiamo x.\n2) Sequenza: ${steps.join(" → ")}.\n3) A ${x} la condizione è falsa: usciamo e stampiamo ${x}.`
+      );
+    }
+    if (k === 5) {
+      // break early
+      const stop = a + 2;
+      const vals = [];
+      for (let i = a; i < a + len + 2; i++) { if (i === stop) break; vals.push(i); }
+      const body = `${id === "rust" ? `if i == ${stop} { break; }` : `if (i == ${stop}) break;`}\n    ${inline("i")}`;
+      return output(
+        loop(a, a + len + 2, body),
+        vals.join(""),
+        `1) break немедленно завершает весь цикл при i = ${stop}.\n2) До остановки успевают напечататься: ${vals.join(", ")} → ${vals.join("")}.`,
+        `1) break interrompe subito l'intero ciclo quando i = ${stop}.\n2) Prima dell'uscita vengono stampati: ${vals.join(", ")} → ${vals.join("")}.`
+      );
+    }
+    if (k === 6) {
+      // continue skipping even
+      const vals = [];
+      const kept = [];
+      for (let i = a; i < a + len + 1; i++) { vals.push(i); if (i % 2 !== 0) kept.push(i); }
+      const body = `${id === "rust" ? `if i % 2 == 0 { continue; }` : `if (i % 2 == 0) continue;`}\n    ${inline("i")}`;
+      return output(
+        loop(a, a + len + 1, body),
+        kept.join(""),
+        `1) continue пропускает печать на текущем шаге и переходит к следующему i.\n2) Из [${vals.join(", ")}] чётные пропускаются, остаются нечётные: ${kept.join(", ")} → ${kept.join("")}.`,
+        `1) continue salta la stampa del giro corrente e passa al prossimo i.\n2) Tra [${vals.join(", ")}] saltiamo i pari, restano i dispari: ${kept.join(", ")} → ${kept.join("")}.`
+      );
+    }
+    if (k === 7) {
+      // nested loop iteration counter
+      const rows = step + 2;
+      const cols = (step % 3) + 2;
+      const code = id === "rust"
+        ? `let mut c = 0;\nfor _ in 0..${rows} {\n    for _ in 0..${cols} {\n        c += 1;\n    }\n}\nprintln!("{}", c);`
+        : `${variable("c", 0, true)}\nfor (int i = 0; i < ${rows}; i++) {\n    for (int j = 0; j < ${cols}; j++) {\n        c++;\n    }\n}\n${print("c")}`;
+      return output(
+        code,
+        rows * cols,
+        `1) Внешний цикл крутится ${rows} раз(а).\n2) На каждый его шаг внутренний цикл выполняется ${cols} раз(а).\n3) Всего c увеличится ${rows} × ${cols} = ${rows * cols} раз.`,
+        `1) Il ciclo esterno fa ${rows} giri.\n2) Per ciascuno, il ciclo interno fa ${cols} giri.\n3) In totale c cresce ${rows} × ${cols} = ${rows * cols} volte.`
+      );
+    }
+    if (k === 8) {
+      // choice off-by-one
+      const hi = a + 3;
+      const code = id === "rust"
+        ? `for i in ${a}___${hi} { print!("{}", i); } // ${a}..${hi}`
+        : `for (int i = ${a}; i ___ ${hi}; i++) ${inline("i")} // ${a}..${hi}`;
+      const opts = id === "rust" ? ["..=", "..", "=="] : ["<=", "<", "=="];
+      return choice(
+        code,
+        opts,
+        `Чтобы включить правую границу ${hi}, нужен знак ${opts[0]} (без него цикл остановится на ${hi - 1}).`,
+        `Per includere anche ${hi} serve ${opts[0]} (altrimenti il ciclo si ferma a ${hi - 1}).`,
+        `Выбери знак, чтобы напечатать числа от ${a} до ${hi} ВКЛЮЧИТЕЛЬНО.`,
+        `Scegli il simbolo per stampare da ${a} a ${hi} INCLUSO.`
+      );
+    }
+    // fill loop break/continue
+    const stop = a + 2;
+    const code = id === "rust"
+      ? `for i in ${a}..${a + 5} {\n    if i == ${stop} { ___; }\n    print!("{}", i);\n}`
+      : `for (int i = ${a}; i < ${a + 5}; i++) {\n    if (i == ${stop}) ___;\n    ${inline("i")}\n}`;
+    return fill(
+      code,
+      ["break"],
+      `Оператор break полностью выходит из цикла, как только i доходит до ${stop}.`,
+      `break esce subito dal ciclo non appena i arriva a ${stop}.`,
+      `Останови цикл полностью, когда i станет равно ${stop}.`,
+      `Interrompi del tutto il ciclo quando i diventa ${stop}.`
+    );
+  }
+
+  function topic4(id, n) {
+    const { print, array } = snippets[id];
+    const step = Math.floor(n / 10);
+    const a = step + 2;
+    const b = (step % 4) + 2;
+    const vals = [a, a + b, a + b * 2, a + b * 3];
+    const idx = step % 4;
+    const k = n % 10;
+    const idxMap = vals.map((v, i) => `v[${i}]=${v}`).join(", ");
+
+    if (k === 0) {
+      return output(
+        `${array(vals)}\n${print(`v[${idx}]`)}`,
+        vals[idx],
+        `1) Индексы массива всегда начинаются с 0: ${idxMap}.\n2) Поэтому v[${idx}] = ${vals[idx]}.`,
+        `1) Gli indici partono sempre da 0: ${idxMap}.\n2) Quindi v[${idx}] = ${vals[idx]}.`
+      );
+    }
+    if (k === 1) {
+      // last element via length - 1
+      const lenExpr = id === "java" ? "v.length - 1" : id === "rust" ? "v.len() - 1" : "v.size() - 1";
+      return output(
+        `${array(vals)}\n${print(`v[${lenExpr}]`)}`,
+        vals[vals.length - 1],
+        `1) В массиве ${vals.length} элемента (индексы 0..${vals.length - 1}): ${idxMap}.\n2) ${lenExpr} = ${vals.length - 1} — это последний элемент: ${vals[vals.length - 1]}.`,
+        `1) L'array ha ${vals.length} elementi (indici 0..${vals.length - 1}): ${idxMap}.\n2) ${lenExpr} = ${vals.length - 1} è l'ultimo elemento: ${vals[vals.length - 1]}.`
+      );
+    }
+    if (k === 2) {
+      // mutate an array element and sum
+      const nv = vals.slice();
+      nv[idx] += b;
+      const ans = nv[0] + nv[idx];
+      const decl = id === "rust" ? `let mut v = [${vals.join(", ")}];` : array(vals);
+      return output(
+        `${decl}\nv[${idx}] += ${b};\n${print(`v[0] + v[${idx}]`)}`,
+        ans,
+        `1) Исходно: ${idxMap}.\n2) Меняем v[${idx}]: ${vals[idx]} + ${b} = ${nv[idx]}.\n3) Складываем v[0] + v[${idx}] = ${nv[0]} + ${nv[idx]} = ${ans}.`,
+        `1) All'inizio: ${idxMap}.\n2) Aggiorniamo v[${idx}]: ${vals[idx]} + ${b} = ${nv[idx]}.\n3) Sommiamo v[0] + v[${idx}] = ${nv[0]} + ${nv[idx]} = ${ans}.`
+      );
+    }
+    if (k === 3) {
+      // nested indexing v[v[0]]
+      const arr = [(n % 3) + 1, a + 3, a + 7, a + 11];
+      const inner = arr[0];
+      const ans = arr[inner];
+      return output(
+        `${array(arr)}\n${print("v[v[0]]")}`,
+        ans,
+        `1) Считаем изнутри наружу.\n2) Сначала v[0] = ${inner}.\n3) Подставляем внутрь: v[${inner}] = ${ans}.`,
+        `1) Valutiamo dall'interno verso l'esterno.\n2) Prima v[0] = ${inner}.\n3) Poi v[${inner}] = ${ans}.`
+      );
+    }
+    if (k === 4) {
+      // 2-param function
+      const fn = id === "rust"
+        ? `fn mix(x: i32, y: i32) -> i32 { x * 2 + y }`
+        : `${id === "java" ? "static " : ""}int mix(int x, int y) { return x * 2 + y; }`;
+      const ans = a * 2 + b;
+      return output(
+        `${fn}\n// main\n${print(`mix(${a}, ${b})`)}`,
+        ans,
+        `1) Передаём аргументы по порядку: x = ${a}, y = ${b}.\n2) Вычисляем тело функции: ${a} × 2 + ${b} = ${a * 2} + ${b} = ${ans}.`,
+        `1) Passiamo gli argomenti in ordine: x = ${a}, y = ${b}.\n2) Calcoliamo: ${a} × 2 + ${b} = ${a * 2} + ${b} = ${ans}.`
+      );
+    }
+    if (k === 5) {
+      // recursion: sum 1..m or 2*(1..m)
+      const m = (step % 5) + 2;
+      const mult = step < 5 ? 1 : 2;
+      const ans = mult * (m * (m + 1)) / 2;
+      const term = mult === 1 ? "n" : "2 * n";
+      const chain = Array.from({ length: m }, (_, i) => mult * (m - i)).join(" + ") + " + 0";
+      const fn = id === "rust"
+        ? `fn f(n: i32) -> i32 {\n    if n == 0 { 0 } else { ${term} + f(n - 1) }\n}`
+        : `${id === "java" ? "static " : ""}int f(int n) {\n    if (n == 0) return 0;\n    return ${term} + f(n - 1);\n}`;
+      return output(
+        `${fn}\n// main\n${print(`f(${m})`)}`,
+        ans,
+        `1) Рекурсия раскрывается до базового случая f(0) = 0.\n2) f(${m}) = ${chain} = ${ans}.`,
+        `1) La ricorsione si espande fino al caso base f(0) = 0.\n2) f(${m}) = ${chain} = ${ans}.`
+      );
+    }
+    if (k === 6) {
+      // pass by value vs reference / ownership
+      if (id === "rust") {
+        return output(
+          `fn add(x: &mut i32) { *x += ${b}; }\n// main\nlet mut n = ${a};\nadd(&mut n);\nprintln!("{}", n);`,
+          a + b,
+          `1) &mut n передаёт изменяемую ссылку на саму переменную n.\n2) *x += ${b} меняет оригинал: ${a} + ${b} = ${a + b}.`,
+          `1) &mut n passa un riferimento mutabile alla variabile n.\n2) *x += ${b} modifica l'originale: ${a} + ${b} = ${a + b}.`
+        );
+      }
+      if (id === "cpp") {
+        return output(
+          `void cambia(int& x) { x += ${b}; }\n// main\n${array(vals)}\ncambia(v[${idx}]);\n${print(`v[${idx}]`)}`,
+          vals[idx] + b,
+          `1) Индексы с нуля: ${idxMap} → v[${idx}] = ${vals[idx]}.\n2) int& x — ссылка на сам элемент (не копия!), поэтому x += ${b} меняет v[${idx}] на ${vals[idx] + b}.`,
+          `1) Indici da 0: ${idxMap} → v[${idx}] = ${vals[idx]}.\n2) int& x è un riferimento all'elemento originale, quindi v[${idx}] diventa ${vals[idx] + b}.`
+        );
+      }
+      // java: primitive copy does NOT change caller
+      return output(
+        `static void tenta(int x) { x += ${b}; }\n// main\nint n = ${a};\ntenta(n);\nSystem.out.println(n);`,
+        a,
+        `1) В Java примитив int передаётся ПО ЗНАЧЕНИЮ (копией).\n2) Внутри tenta меняется только копия x, а исходная переменная n остаётся ${a}.`,
+        `1) In Java un int è passato PER VALORE (copia).\n2) Dentro tenta cambia solo la copia x; n nel main resta ${a}.`
+      );
+    }
+    if (k === 7) {
+      // find max in array
+      const arr = [a, a + b + 3, a - 1, a + b];
+      const mx = Math.max(...arr);
+      const code = id === "rust"
+        ? `let v = [${arr.join(", ")}];\nlet mut m = v[0];\nfor x in v { if x > m { m = x; } }\nprintln!("{}", m);`
+        : `${array(arr)}\nint m = v[0];\nfor (int x : v) { if (x > m) m = x; }\n${print("m")}`;
+      return output(
+        code,
+        mx,
+        `1) Начинаем с m = v[0] = ${arr[0]}.\n2) Проходим по [${arr.join(", ")}] и обновляем m, когда встречаем большее число.\n3) Максимум: ${mx}.`,
+        `1) Partiamo da m = v[0] = ${arr[0]}.\n2) Scorriamo [${arr.join(", ")}] aggiornando m se troviamo un valore maggiore.\n3) Massimo: ${mx}.`
+      );
+    }
+    if (k === 8) {
+      // choice: reference / return / borrow
+      if (id === "rust") {
+        return choice(
+          `let s = String::from("ok${a}");\nlet r = ___;\nprintln!("{} {}", s, r);`,
+          ["&s", "s", "drop(s)"],
+          `&s создаёт ссылку (заимствование), поэтому s остаётся доступной для println!. Просто s переместило бы владение.`,
+          `&s prende in prestito la stringa, quindi s resta valida per println!. Scrivere s ne sposterebbe la proprietà.`,
+          `Выбери выражение, чтобы после присваивания r можно было напечатать и s, и r.`,
+          `Scegli l'espressione che permette di stampare sia s sia r.`
+        );
+      }
+      if (id === "cpp") {
+        return choice(
+          `void inc(int___ x) { x += ${a}; } // modifica l'originale`,
+          ["&", "", "*"],
+          `int& передаёт переменную по ссылке — изменения внутри функции отражаются на оригинале.`,
+          `int& passa per riferimento: le modifiche cambiano la variabile originale.`,
+          `Сделай так, чтобы функция inc меняла переданную переменную.`,
+          `Fai in modo che inc modifichi la variabile passata.`
+        );
+      }
+      return choice(
+        `static int triplo(int x) {\n    ___ x * 3;\n} // ${a}`,
+        ["return", "print", "break"],
+        `Ключевое слово return возвращает вычисленное значение вызывающему коду.`,
+        `return restituisce il valore calcolato al chiamante.`,
+        `Выбери ключевое слово для возврата результата из метода.`,
+        `Scegli la parola chiave per restituire il risultato dal metodo.`
+      );
+    }
+    // fill: function call / array length
+    const fn = id === "rust"
+      ? `fn calcola(x: i32) -> i32 { x + ${b} }\n// main\n${array(vals)}\nprintln!("{}", calcola(v[___])); // ${vals[idx] + b}`
+      : `${id === "java" ? "static " : ""}int calcola(int x) { return x + ${b}; }\n// main\n${array(vals)}\n${print(`calcola(v[___])`)} // ${vals[idx] + b}`;
+    return fill(
+      fn,
+      [String(idx)],
+      `1) Чтобы calcola вернула ${vals[idx] + b}, ей нужно передать ${vals[idx]} (так как ${vals[idx]} + ${b} = ${vals[idx] + b}).\n2) В массиве [${vals.join(", ")}] число ${vals[idx]} стоит на индексе ${idx}.`,
+      `1) Perché calcola restituisca ${vals[idx] + b}, serve passare ${vals[idx]} (${vals[idx]} + ${b} = ${vals[idx] + b}).\n2) In [${vals.join(", ")}] il valore ${vals[idx]} ha indice ${idx}.`,
+      `Впиши индекс элемента массива, чтобы программа напечатала ${vals[idx] + b}.`,
+      `Inserisci l'indice dell'array per stampare ${vals[idx] + b}.`
+    );
+  }
+
+  const generators = [topic0, topic1, topic2, topic3, topic4];
 
   for (const [id, lessons] of Object.entries(window.PRACTICE_LESSONS)) {
     lessons.forEach((lesson, topic) => {
-      for (let n = 0; lesson[4].length < 100; n++) lesson[4].push(exercise(id, topic, n));
+      const seen = new Set(lesson[4].map(ex => ex[1]));
+      for (let n = 0; lesson[4].length < 100 && n < 500; n++) {
+        const ex = generators[topic](id, n);
+        if (!seen.has(ex[1])) {
+          seen.add(ex[1]);
+          lesson[4].push(ex);
+        }
+      }
     });
   }
 })();
