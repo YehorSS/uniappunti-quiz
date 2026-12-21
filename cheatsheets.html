@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Шпаргалки · Quiz Unicam</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#060910;--panel:#0c121e;--panel-hi:#101725;--surface:#151f33;
+  --text:#ebf1ff;--muted:#a5b1c9;--line:#202d43;--edge:#435c87;
+  --accent:#a5c5ff;--accent-hi:#c4d9ff;--amber:#ffad72;--primary-text:#0c1930;
+  --grad:linear-gradient(120deg,#7da8ff 0%,#a5c5ff 48%,#ffad72 100%);
+  --ok:#6de587;--okbg:rgba(109,229,135,.14);
+  --bad:#ffb4ab;--badbg:rgba(255,180,171,.14);
+  --warn:#ffad72;--warnbg:rgba(255,173,114,.14);
+  --info:#a5c5ff;--infobg:rgba(165,197,255,.12);
+  --mono:"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);scrollbar-width:thin;scrollbar-color:var(--edge) var(--bg)}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  background:
+    radial-gradient(900px 480px at 10% -8%,rgba(165,197,255,.11),transparent 62%),
+    radial-gradient(720px 420px at 92% 8%,rgba(255,173,114,.08),transparent 58%),
+    repeating-linear-gradient(0deg,rgba(165,197,255,.018) 0 1px,transparent 1px 4px),
+    var(--bg);
+  background-attachment:fixed;
+  font:15px/1.5 var(--sans);
+}
+@keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+header{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:2;min-height:56px;padding:12px 18px;
+  background:rgba(6,9,16,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+header::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(165,197,255,.75),rgba(255,173,114,.55),transparent);
+}
+main{max-width:960px;margin:0 auto;padding:20px 18px 48px;animation:arrive .3s ease-out both}
+a{color:var(--accent);text-underline-offset:2px}
+a:hover{color:var(--accent-hi)}
+h1{
+  font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0 0 8px;letter-spacing:-.025em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.muted{color:var(--muted);font-size:14px;margin:0 0 18px}
+.btn,button{
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;
+  font:inherit;font-weight:600;color:var(--text);cursor:pointer;
+  background:rgba(12,18,30,.92);border:1px solid var(--edge);border-radius:4px;padding:8px 13px;
+  transition:border-color .16s ease,background-color .16s ease,transform .14s ease,box-shadow .18s ease;
+}
+.btn:hover,button:hover{border-color:var(--accent);background:var(--panel-hi);transform:translateY(-1px);color:var(--accent-hi)}
+.btn.primary{background:var(--grad);border-color:transparent;color:var(--primary-text);font-weight:700}
+.btn.primary:hover{filter:brightness(1.08);color:var(--primary-text);box-shadow:0 4px 18px rgba(165,197,255,.28)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:13px}
+.card{
+  position:relative;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:4px;
+  background:linear-gradient(165deg,rgba(16,23,37,.94),rgba(9,13,22,.97));
+  border:1px solid var(--line);border-left:2px solid var(--edge);
+  box-shadow:0 12px 30px rgba(0,0,0,.38);
+  transition:border-color .18s ease,transform .16s ease;
+}
+.card:hover{border-left-color:var(--accent);border-color:var(--edge);transform:translateY(-2px)}
+.card b{font-size:16px}
+.card p{margin:0;color:var(--muted);font-size:13.5px;flex:1}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.sheet{
+  position:relative;padding:20px;border-radius:4px;
+  background:linear-gradient(180deg,rgba(16,23,37,.95),rgba(10,15,25,.98));
+  border:1px solid var(--line);border-top:2px solid var(--accent);
+  box-shadow:0 16px 40px rgba(0,0,0,.46);
+  animation:arrive .26s ease-out both;
+}
+.sheet-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.sheet-head h2{margin:0;font-size:21px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sheet h3{margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--edge);color:var(--accent);font-size:16px}
+.sheet h4{margin:14px 0 6px;color:var(--amber);font-size:14.5px}
+.sheet p{margin:6px 0}
+.sheet p.step{margin:3px 0 3px 10px;color:var(--muted);font-size:13.5px}
+.callout{margin:10px 0 14px;padding:11px 14px;border-radius:3px;border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--infobg);font-size:13.5px}
+.callout.ok{background:var(--okbg);border-left-color:var(--ok)}
+.callout.warn{background:var(--warnbg);border-left-color:var(--warn)}
+.callout.bad{background:var(--badbg);border-left-color:var(--bad)}
+.callout b{display:block;margin-bottom:4px;color:var(--text)}
+.tw{max-width:100%;overflow-x:auto;margin:10px 0 14px}
+table{width:100%;border-collapse:collapse;font-size:13px;border:1px solid var(--line)}
+th,td{padding:7px 9px;border:1px solid var(--line);text-align:left;vertical-align:middle}
+th{background:var(--surface);color:var(--accent-hi);font:600 12px/1.3 var(--mono)}
+td.ok{background:var(--okbg);color:var(--ok);font-weight:700}
+td.bad{background:var(--badbg);color:var(--bad);font-weight:700}
+td.warn{background:var(--warnbg);color:var(--warn);font-weight:700}
+td.info{background:var(--infobg);color:var(--accent-hi);font-weight:700}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a id="back" href="index.html">← Quiz Unicam</a>
+  <button type="button" id="langBtn" aria-label="Lingua / Язык">Italiano</button>
+</header>
+<main id="root"></main>
+<script src="data/cheatsheets.js"></script>
+<script>
+(() => {
+  const root = document.getElementById("root");
+  const langBtn = document.getElementById("langBtn");
+  const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  let lang = read("uq-lang") === "it" ? "it" : "ru";
+  let activeId = location.hash ? location.hash.slice(1) : null;
+
+  const L = {
+    ru: {
+      title: "Шпаргалки к экзамену",
+      sub: "Пошаговые наглядные примеры, формулы и ловушки экзамена по всем 9 предметам. Можно читать прямо здесь или скачать в Word (.docx).",
+      open: "Открыть",
+      dl: "⬇ Word (.docx)",
+      all: "← Все шпаргалки",
+      switchTo: "Italiano"
+    },
+    it: {
+      title: "Formulari e schemi d'esame",
+      sub: "Esempi svolti passo per passo, formule e trappole d'esame per tutte le 9 materie. Leggi qui oppure scarica il file Word (.docx).",
+      open: "Apri",
+      dl: "⬇ Word (.docx)",
+      all: "← Tutti i formulari",
+      switchTo: "Русский"
+    }
+  };
+
+  function render() {
+    const t = L[lang];
+    langBtn.textContent = t.switchTo;
+    const list = window.CHEATSHEETS || [];
+    const current = list.find(x => x.id === activeId);
+
+    if (current) {
+      root.innerHTML = `
+        <div style="margin-bottom:14px"><button type="button" id="toList">${t.all}</button></div>
+        <article class="sheet">
+          <div class="sheet-head">
+            <h2>${current.name}</h2>
+            <a class="btn primary" href="${current.file}" download="${current.downloadName}">${t.dl}</a>
+          </div>
+          ${current.html}
+        </article>`;
+      document.getElementById("toList").onclick = () => {
+        activeId = null;
+        history.replaceState(null, "", "cheatsheets.html");
+        render();
+        window.scrollTo(0, 0);
+      };
+      return;
+    }
+
+    root.innerHTML = `
+      <h1>${t.title}</h1>
+      <p class="muted">${t.sub}</p>
+      <div class="grid">
+        ${list.map(x => `
+          <div class="card">
+            <b>${x.name}</b>
+            <p>${x.summary}</p>
+            <div class="actions">
+              <button type="button" class="primary" data-open="${x.id}">${t.open}</button>
+              <a class="btn" href="${x.file}" download="${x.downloadName}">${t.dl}</a>
+            </div>
+          </div>
+        `).join("")}
+      </div>`;
+    root.querySelectorAll("[data-open]").forEach(btn => {
+      btn.onclick = () => {
+        activeId = btn.dataset.open;
+        history.replaceState(null, "", "#" + activeId);
+        render();
+        window.scrollTo(0, 0);
+      };
+    });
+  }
+
+  langBtn.onclick = () => {
+    lang = lang === "ru" ? "it" : "ru";
+    write("uq-lang", lang);
+    render();
+  };
+  window.addEventListener("hashchange", () => {
+    activeId = location.hash ? location.hash.slice(1) : null;
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
