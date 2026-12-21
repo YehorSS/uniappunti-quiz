@@ -131,5 +131,44 @@ times(8,()=>{const sp=pick([10,100,1000]),ms=pick([1,2,5,10]),bits=sp*1e6*ms/100
   wrongs(ok,[`${bits/1e3*1000} Kbit`,`${bits/1e4} Kbit`,`${bits*8/1e3} Kbit`,`${sp*ms} bit`,`${bits/1e3} Mbit`]),`Volume = velocità × tempo.`,`Объём = скорость × время.`,
   `${sp}·10⁶ bit/s × ${ms}·10⁻³ s = ${bits} bit = ${ok}.`,`${sp}·10⁶ бит/с × ${ms}·10⁻³ с = ${bits} бит = ${ok}.`)});
 
+// ---- Targeted exam enhancements (§3, §6, §8, §9 + Sicurezza di rete)
+const retiExtra=[
+ [3,1,"Quale cavo di rete è immune alle interferenze elettromagnetiche (EMI) e raggiunge le distanze più lunghe?","Какой сетевой кабель нечувствителен к электромагнитным помехам и работает на самых больших расстояниях?",
+  ["Fibra ottica (soprattutto monomodale)","Doppino UTP Cat5e","Cavo coassiale","Doppino STP"],
+  "Trasporta impulsi di luce, non corrente elettrica.","Передаёт свет, а не электрический ток.",
+  "La fibra ottica usa la luce (nessuna interferenza EMI). Quella monomodale copre decine di chilometri con bassissima attenuazione.",
+  "Оптоволокно передаёт свет (нет EMI-помех). Одномодовое волокно работает на десятки километров с минимальным затуханием.",
+  ["Оптоволокно (особенно одномодовое)","Витая пара UTP Cat5e","Коаксиальный кабель","Витая пара STP"]],
+ [6,2,"Che cosa differenzia un protocollo di routing distance-vector (RIP) da uno link-state (OSPF)?","Чем distance-vector протокол маршрутизации (RIP) отличается от link-state (OSPF)?",
+  ["RIP usa il numero di hop (max 15) e invia tabelle ai vicini; OSPF conosce la topologia e usa Dijkstra","RIP usa Dijkstra; OSPF conta gli hop","OSPF funziona solo su Wi-Fi","RIP è un protocollo di trasporto"],
+  "Voci di corridoio (Bellman-Ford) vs mappa completa (Dijkstra).","«Слухи» от соседей (Bellman-Ford) против полной карты (Dijkstra).",
+  "RIP scambia le proprie tabelle con i vicini (metrica: hop count, limite 15). OSPF diffonde gli stati dei link (LSA) e ogni router calcola l'albero dei cammini minimi con Dijkstra.",
+  "RIP обменивается таблицами с соседями (метрика — число хопов, макс. 15). OSPF рассылает состояние каналов (LSA), и каждый роутер строит кратчайшие пути по Dijkstra.",
+  ["RIP считает хопы (макс. 15) и шлёт таблицы соседям; OSPF знает топологию и использует Dijkstra","RIP использует Dijkstra; OSPF считает хопы","OSPF работает только по Wi-Fi","RIP — транспортный протокол"]],
+ [8,1,"In Cisco IOS, quale comando mostra lo stato sintetico (IP e up/down) di tutte le interfacce del router?","В Cisco IOS какая команда показывает краткий статус (IP и up/down) всех интерфейсов роутера?",
+  ["show ip interface brief","ping brief","configure terminal","enable secret"],
+  "Comando di ispezione rapido.","Быстрая команда диагностики.",
+  "`show ip interface brief` elenca in una tabella compatta ogni interfaccia, l'indirizzo IP assegnato e lo stato fisico/protocollo (up/up o down).",
+  "`show ip interface brief` выводит таблицу всех интерфейсов, их IP и статус (up/up или down)."],
+ [8,2,"In Cisco IOS, che cosa imposta il comando `ip route 0.0.0.0 0.0.0.0 192.168.1.1`?","В Cisco IOS что задаёт команда `ip route 0.0.0.0 0.0.0.0 192.168.1.1`?",
+  ["Una rotta di default (default route) verso il next-hop 192.168.1.1","Un indirizzo IP sulla loopback","Un server DHCP","La disattivazione di tutte le porte"],
+  "0.0.0.0/0 fa match con qualsiasi destinazione non più specifica.","0.0.0.0/0 совпадает с любым адресом назначения.",
+  "La rotta 0.0.0.0/0 cattura tutto il traffico per cui non esiste una rotta più specifica nella tabella di routing e lo inoltra a 192.168.1.1.",
+  "Маршрут по умолчанию 0.0.0.0/0 пересылает весь трафик, для которого нет более точного маршрута, на 192.168.1.1.",
+  ["Маршрут по умолчанию (default route) на 192.168.1.1","IP-адрес loopback","DHCP-сервер","Отключение всех портов"]],
+ [9,2,"Aprire `https://esempio.it` per la prima volta: quale è l'ordine tipico dei protocolli?","Открытие `https://esempio.it` впервые: каков типичный порядок протоколов?",
+  ["DNS → TCP (3-way handshake) → TLS handshake → HTTP GET","HTTP GET → DNS → TCP → TLS","TCP → DNS → ICMP → TLS","ARP → FTP → DNS → HTTP"],
+  "Prima l'IP, poi la connessione, poi la cifratura, poi la pagina.","Сначала IP, затем соединение, шифрование и сама страница.",
+  "1) DNS traduce il nome in IP (con ARP se serve raggiungere il gateway); 2) TCP apre la connessione sulla porta 443; 3) TLS autentica il server e negozia le chiavi; 4) parte la richiesta HTTP cifrata.",
+  "1) DNS переводит домен в IP; 2) TCP открывает соединение на порт 443; 3) TLS аутентифицирует сервер и согласует ключи; 4) идёт зашифрованный HTTP-запрос."],
+ [7,2,"Nel protocollo TLS/HTTPS, perché si usa sia la crittografia asimmetrica sia quella simmetrica?","В протоколе TLS/HTTPS почему используют и асимметричное, и симметричное шифрование?",
+  ["Asimmetrica per autenticarsi e scambiare in modo sicuro una chiave di sessione; simmetrica per cifrare velocemente i dati","Solo perché la simmetrica non è sicura","Solo per compatibilità con HTTP/0.9","La asimmetrica cifra tutto il video in streaming"],
+  "Asimmetrica = sicura per lo scambio chiavi ma lenta; simmetrica = molto veloce.","Асимметричное — для обмена ключами, симметричное — для скорости.",
+  "Lo scambio di chiavi/certificati avviene con crittografia a chiave pubblica (asimmetrica). Una volta concordata la chiave di sessione, tutto il traffico viene cifrato con algoritmi simmetrici (es. AES-GCM), ordini di grandezza più veloci.",
+  "Обмен ключами и проверка сертификата идут через асимметричную криптографию, а затем весь трафик шифруется быстрой симметричной (AES-GCM).",
+  ["Асимметричное для аутентификации и обмена ключом сессии; симметричное для быстрого шифрования данных","Потому что симметричное ненадёжно","Для совместимости с HTTP/0.9","Асимметричное шифрует видеопоток"]]
+];
+retiExtra.forEach(x=>q.push(x));
+
 QUIZ.add({id:"reti",q});
 })();

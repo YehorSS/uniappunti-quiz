@@ -217,5 +217,163 @@ const th=(p,k)=>p>k?`Θ(${sup(p)})`:p===k?(p===0?"Θ(log n)":`Θ(${sup(p)} log n
   `Forma a·T(n/b) + f(n) con a = ${a}, b = ${b}, f(n) = ${sup(k)}.\n1) p = log_${b} ${a} = ${p} (perché ${b}^${p} = ${a}), quindi nᵖ = ${sup(p)}.\n2) Confronto f(n) = ${sup(k)} con ${sup(p)}: ${p>k?"vince nᵖ":p===k?"sono uguali":"vince f(n)"}.\n3) ${p>k?`Caso «nᵖ più grande» → Θ(nᵖ) = ${ok}.`:p===k?`Caso «uguali» → si moltiplica per log n → ${ok}.`:`Caso «f più grande» → Θ(f(n)) = ${ok}.`}`,
   `Вид a·T(n/b) + f(n): a = ${a}, b = ${b}, f(n) = ${sup(k)}.\n1) p = log_${b} ${a} = ${p} (так как ${b}^${p} = ${a}), значит nᵖ = ${sup(p)}.\n2) Сравниваем f(n) = ${sup(k)} и ${sup(p)}: ${p>k?"больше nᵖ":p===k?"они равны":"больше f(n)"}.\n3) ${p>k?`Случай «nᵖ больше» → Θ(nᵖ) = ${ok}.`:p===k?`Случай «равны» → умножаем на log n → ${ok}.`:`Случай «f больше» → Θ(f(n)) = ${ok}.`}`)}));
 
+// ---- Real exam additions (UNICAM ASD prova 29-01-2026 & fac-simile 15-01-2026)
+// 1) QuickSort: total Partition calls + pivot of first recursive call
+function qsTrace(arr){
+ const A=arr.slice();let calls=0,firstLeftPivot=null;
+ const part=(p,r)=>{const x=A[r];let i=p-1;for(let j=p;j<r;j++)if(A[j]<=x){i++;[A[i],A[j]]=[A[j],A[i]]}[A[i+1],A[r]]=[A[r],A[i+1]];return i+1};
+ const qs=(p,r,isTop)=>{
+  if(p<r){
+   calls++;const q=part(p,r);
+   if(isTop)firstLeftPivot=(p<q-1)?A[q-1]:0;
+   qs(p,q-1,false);qs(q+1,r,false);
+  }
+ };
+ qs(0,A.length-1,true);
+ return{calls,firstLeftPivot:firstLeftPivot??0};
+}
+times(10,(t)=>{
+ const a=distinct(int(6,8),5,55),{calls,firstLeftPivot}=qsTrace(a);
+ if(t%2===0){
+  add(3,3,`QuickSort(A, 1, ${a.length}) con pivot = A[r] su A = ${L(a)}. Quante chiamate TOTALI alla procedura Partition vengono eseguite?`,
+   `QuickSort(A, 1, ${a.length}) с pivot = A[r] для A = ${L(a)}. Сколько ВСЕГО вызовов процедуры Partition произойдёт?`,
+   calls,num(calls,[calls-1,calls+1,a.length,a.length-1,calls+2],1),
+   `Partition viene chiamata solo quando p < r (sottoarray con almeno 2 elementi).`,
+   `Partition вызывается только когда p < r (подмассив минимум из 2 элементов).`,
+   `Simulando QuickSort ricorsivamente (entrando in Partition solo se p < r), il numero totale di chiamate a Partition per ordinare ${L(a)} è ${calls}.`,
+   `При рекурсивной трассировке QuickSort (вызывая Partition только при p < r) всего потребуется ${calls} вызовов Partition для сортировки ${L(a)}.`);
+ }else{
+  add(3,3,`QuickSort(A, 1, ${a.length}) con pivot = A[r] su A = ${L(a)}. Quale pivot usa la PRIMA chiamata ricorsiva QuickSort(A, p, q−1)? (0 se non usa pivot)`,
+   `QuickSort(A, 1, ${a.length}) с pivot = A[r] для A = ${L(a)}. Какой pivot использует ПЕРВЫЙ рекурсивный вызов QuickSort(A, p, q−1)? (0, если нет)`,
+   firstLeftPivot,num(firstLeftPivot,[0,...sh(a).slice(0,3)],0),
+   `Esegui la prima Partition e guarda l'elemento in posizione q−1 (se p < q−1).`,
+   `Выполни первый Partition и посмотри элемент на позиции q−1 (если p < q−1).`,
+   firstLeftPivot===0?`Dopo la prima Partition la parte sinistra ha meno di 2 elementi (p ≥ q−1), quindi non viene chiamata Partition: risposta 0.`:`Dopo la prima Partition, il sottoarray sinistro A[1…q−1] ha almeno 2 elementi e il suo ultimo elemento (il pivot della prima chiamata ricorsiva) è ${firstLeftPivot}.`,
+   firstLeftPivot===0?`После первого Partition в левой части меньше 2 элементов (p ≥ q−1), поэтому Partition не вызывается: ответ 0.`:`После первого Partition левый подмассив A[1…q−1] содержит не менее 2 элементов, и его последний элемент (pivot первого рекурсивного вызова) равен ${firstLeftPivot}.`);
+ }
+});
+
+// 2) Adjacency matrix: degree of a node + number of connected components (prova 29-01-2026)
+times(10,(t)=>{
+ const n=6,M=Array.from({length:n},()=>Array(n).fill(0));
+ const addE=(u,v)=>{M[u][v]=M[v][u]=1};
+ // Create 1, 2 or 3 components
+ const comps=pick([1,2,2,3]);
+ if(comps===1){for(let i=1;i<n;i++)addE(i,int(0,i-1));addE(int(0,2),int(3,5));}
+ else if(comps===2){const sp=int(2,4);for(let i=1;i<sp;i++)addE(i,int(0,i-1));for(let i=sp+1;i<n;i++)addE(i,int(sp,i-1));}
+ else{addE(0,1);addE(2,3);addE(4,5);}
+ const matTxt=M.map((row,i)=>`${i+1}: [${row.join(" ")}]`).join("\n");
+ if(t%2===0){
+  const v=int(0,n-1),deg=M[v].reduce((s,x)=>s+x,0);
+  add(7,1,`Grafo non orientato con matrice di adiacenza:\n${matTxt}\nQual è il grado del nodo ${v+1}?`,
+   `Неориентированный граф с матрицей смежности:\n${matTxt}\nКакова степень вершины ${v+1}?`,
+   deg,num(deg,[deg+1,Math.max(0,deg-1),deg+2],0),
+   `Conta gli 1 nella riga ${v+1}.`,`Посчитай единицы в строке ${v+1}.`,
+   `Il grado in un grafo non orientato è il numero di archi incidenti = somma degli 1 sulla riga ${v+1} (${M[v].join("+")}) = ${deg}.`,
+   `Степень вершины в неориентированном графе равна числу единиц в строке ${v+1} (${M[v].join("+")}) = ${deg}.`);
+ }else{
+  add(7,2,`Grafo non orientato con matrice di adiacenza:\n${matTxt}\nQuante componenti connesse ha il grafo?`,
+   `Неориентированный граф с матрицей смежности:\n${matTxt}\nСколько связных компонент у графа?`,
+   comps,num(comps,[1,2,3,4],1),
+   `Parti da ogni nodo non ancora visitato e segui gli 1 per trovare i gruppi.`,
+   `Обойди вершины по единицам матрицы, чтобы посчитать отдельные «острова».`,
+   `Seguendo le adiacenze nella matrice si trovano esattamente ${comps} sottografi connessi separati.`,
+   `Проходя по рёбрам в матрице смежности, получаем ровно ${comps} отдельных связных компонент.`);
+ }
+});
+
+// 3) HeapSort root value right after heap-size[A] ← k (before Max-Heapify) (fac-simile 15-01-2026)
+times(6,()=>{
+ const a=distinct(int(7,9),5,50),A=[0,...build(a)];
+ const targetSize=a.length-2; // after 2 swaps
+ const B=A.slice();let sz=a.length;
+ for(let i=a.length;i>=targetSize+1;i--){
+  [B[1],B[i]]=[B[i],B[1]];sz--;
+  if(i>targetSize+1)heapify(B,1,sz);
+ }
+ const ok=B[1];
+ add(6,3,`HeapSort su MaxHeap già costruito ${L(A.slice(1))} (indici da 1). Qual è il valore in radice A[1] nel momento in cui heap-size diventa ${sz} (PRIMA di chiamare Max-Heapify)?`,
+  `HeapSort на уже построенной MaxHeap ${L(A.slice(1))} (индексы с 1). Каково значение в корне A[1], когда heap-size становится ${sz} (ДО вызова Max-Heapify)?`,
+  ok,wrongs(ok,[A[1],A[a.length],A[sz],A[sz+1],...sh(A.slice(1))].filter(x=>x!==undefined&&x!==0)),
+  `Esegui scambio A[1] ↔ A[i], decrementa heap-size e fermati prima di Max-Heapify.`,
+  `Сделай обмен A[1] ↔ A[i], уменьши heap-size и остановись до Max-Heapify.`,
+  `Dopo ogni scambio A[1] ↔ A[i] (i = ${a.length}, …, ${sz+1}) il nuovo valore che arriva in A[1] prima dell'ultimo Max-Heapify è ${ok}.`,
+  `После обменов A[1] ↔ A[i] (i = ${a.length}, …, ${sz+1}) значение в корне A[1] до вызова Max-Heapify равно ${ok}.`);
+});
+
+// 4) DFS k-th node to turn GRAY (fac-simile 15-01-2026)
+times(8,()=>{
+ const n=6,g=graph(n,n+int(1,2)),{d}=dfs(g.adj,1);
+ const order=Object.keys(d).map(Number).sort((a,b)=>d[a]-d[b]);
+ const k=int(2,n-1),ok=order[k-1];
+ add(7,2,`Grafo non orientato con archi ${g.E.join(", ")}. DFS da 1 (vicini in ordine crescente). Qual è il ${k}° nodo a diventare GRAY?`,
+  `Неориентированный граф с рёбрами ${g.E.join(", ")}. DFS из 1 (соседи по возрастанию). Какая вершина станет GRAY ${k}-й по счёту?`,
+  ok,wrongs(ok,sh(order)),
+  `Elenca l'ordine di ingresso (tempo d) nelle chiamate DFS-Visit.`,
+  `Выпиши порядок входа (время d) в вызовах DFS-Visit.`,
+  `Ordine GRAY (ingresso nella ricorsione): ${order.join(" → ")}. Il ${k}° nodo è ${ok}.`,
+  `Порядок GRAY (вход в рекурсию): ${order.join(" → ")}. ${k}-я вершина — ${ok}.`);
+});
+
+// 5) Prim's MST: last extracted node from Q (prova 29-01-2026)
+times(6,()=>{
+ const n=5,g=wgraph(n),key=Array(n+1).fill(Infinity),inQ=new Set(Array.from({length:n},(_,i)=>i+1));
+ key[1]=0;const order=[];
+ while(inQ.size){
+  let u=-1;for(const v of inQ)if(u<0||key[v]<key[u])u=v;
+  inQ.delete(u);order.push(u);
+  for(const v of g.adj[u])if(inQ.has(v)&&g.w(u,v)<key[v])key[v]=g.w(u,v);
+ }
+ const ok=Ln[order[order.length-1]-1];
+ add(7,3,`Grafo non orientato pesato: ${g.txt}. MST-Prim con partenza da A. Qual è l'ULTIMO nodo estratto dalla coda Q?`,
+  `Неориентированный взвешенный граф: ${g.txt}. MST-Prim со стартом из A. Какая вершина извлекается из очереди Q ПОСЛЕДНЕЙ?`,
+  ok,wrongs(ok,sh(order.slice(0,-1).map(i=>Ln[i-1]))),
+  `Prim aggiunge sempre l'arco più leggero verso un vertice ancora in Q.`,
+  `Prim всегда добавляет самое лёгкое ребро к вершине, которая ещё в Q.`,
+  `Ordine di estrazione in Prim da A: ${order.map(i=>Ln[i-1]).join(" → ")}. L'ultimo nodo estratto è ${ok}.`,
+  `Порядок извлечения в Prim из A: ${order.map(i=>Ln[i-1]).join(" → ")}. Последней извлекается вершина ${ok}.`);
+});
+
+// 6) Exam-aligned theory for §8 (Costi delle operazioni) & §9 (Pseudocodice)
+const asdExtra=[
+ [8,2,"Complessità di Build-Max-Heap su un array di n elementi?","Сложность Build-Max-Heap на массиве из n элементов?",
+  ["Θ(n)","Θ(n log n)","Θ(log n)","Θ(n²)"],
+  "La maggior parte dei nodi sta in basso vicino alle foglie.",
+  "Большинство узлов находится внизу, близко к листьям.",
+  "Anche se chiama Max-Heapify n/2 volte, l'altezza dei nodi bassi è piccola: la somma geometrica converge a Θ(n).",
+  "Хотя Max-Heapify вызывается n/2 раз, высота нижних узлов мала: геометрическая сумма сходится к Θ(n)."],
+ [8,2,"Complessità di ricerca di un valore arbitrario in un MaxHeap di n elementi?","Сложность поиска произвольного элемента в MaxHeap из n элементов?",
+  ["Θ(n)","Θ(log n)","Θ(1)","Θ(n log n)"],
+  "Tra fratello sinistro e destro non c'è ordine!",
+  "Между левым и правым ребёнком нет порядка!",
+  "Un heap garantisce solo che il padre sia ≥ dei figli: non permette la ricerca binaria. Nel caso peggiore si visitano tutti gli n nodi.",
+  "Куча гарантирует лишь, что родитель ≥ детей: двоичный поиск невозможен. В худшем случае проверяются все n узлов."],
+ [8,3,"Complessità dell'algoritmo di Kruskal con Union-Find (rank + compressione di cammino)?","Сложность алгоритма Крускала с Union-Find?",
+  ["O(E log E) = O(E log V)","O(V²)","O(V + E)","O(E · V)"],
+  "Il passo dominante è ordinare tutti gli archi.",
+  "Главный шаг — сортировка всех рёбер.",
+  "Ordinare E archi costa O(E log E). Poiché E ≤ V², log E = O(log V), quindi O(E log V).",
+  "Сортировка E рёбер стоит O(E log E). Так как E ≤ V², log E = O(log V), итого O(E log V)."],
+ [9,2,"Nel pseudocodice di Dijkstra, perché il confronto è `if d[v] > d[u] + w(u,v)` (strettamente maggiore)?","В псевдокоде Dijkstra почему проверка строгого неравенства `if d[v] > d[u] + w(u,v)`?",
+  ["Per aggiornare d[v] e π[v] solo se si trova un cammino strettamente più corto","Per evitare cicli nei grafi non orientati","Perché i pesi possono essere negativi","È equivalente a d[v] < d[u]"],
+  "Confronto di rilassamento.","Операция релаксации.",
+  "Aggiornare solo quando il nuovo cammino è strettamente migliore evita lavori inutili e mantiene valido il predecessore π[v].",
+  "Обновлять d[v] и π[v] только при строго более коротком пути исключает лишние обновления и сохраняет корректное дерево кратчайших путей.",
+  ["Чтобы обновлять d[v] и π[v] только при строго более коротком пути","Чтобы избежать циклов","Потому что веса бывают отрицательными","Это равносильно d[v] < d[u]"]],
+ [9,3,"Nel pseudocodice di Kruskal, cosa controlla `Find-Set(u) ≠ Find-Set(v)`?","В псевдокоде Kruskal что проверяет `Find-Set(u) ≠ Find-Set(v)`?",
+  ["Che u e v non siano già nella stessa componente (quindi l'arco non crea ciclo)","Che il peso dell'arco sia positivo","Che u sia adiacente a v","Che v sia la radice dell'albero"],
+  "Stesso insieme = ciclo!","Одно множество = цикл!",
+  "Se u e v appartengono già allo stesso insieme disgiunto, collegarli creerebbe un ciclo; altrimenti si aggiunge l'arco al MST e si fa Union(u, v).",
+  "Если u и v уже в одном множестве, добавление ребра замкнёт цикл; иначе ребро берём в MST и делаем Union(u, v).",
+  ["Что u и v в разных компонентах (ребро не создаёт цикл)","Что вес ребра положительный","Что u смежна с v","Что v — корень дерева"]],
+ [9,2,"Qual è la differenza chiave tra l'aggiornamento in Prim e in Dijkstra?","В чём главное отличие обновления в Prim и в Dijkstra?",
+  ["Prim confronta w(u,v) con key[v]; Dijkstra confronta d[u] + w(u,v) con d[v]","Prim usa una coda FIFO; Dijkstra usa uno stack","Dijkstra funziona con pesi negativi; Prim no","Non c'è alcuna differenza"],
+  "Singolo arco vs intero cammino.","Одно ребро против всего пути.",
+  "Prim costruisce un MST (basta il peso del singolo arco più leggero w(u,v) verso l'albero). Dijkstra calcola distanze minime da s (serve il cammino totale d[u] + w(u,v)).",
+  "Prim строит MST (важен вес одного ребра w(u,v) к дереву). Dijkstra ищет кратчайшие пути от s (важна вся сумма d[u] + w(u,v)).",
+  ["Prim сравнивает w(u,v) с key[v]; Dijkstra сравнивает d[u] + w(u,v) с d[v]","Prim использует очередь FIFO; Dijkstra — стек","Dijkstra работает с отрицательными весами; Prim нет","Разницы нет"]]
+];
+asdExtra.forEach(x=>q.push(x));
+
 QUIZ.add({id:"asd",q});
 })();

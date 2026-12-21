@@ -134,5 +134,34 @@ times(8,()=>{const L=lp(),c=[int(1,5),int(1,5)],vals=L.V.map(p=>c[0]*p[0]+c[1]*p
   `Ограничение ${k}: ${lin(L.C[k-1][0],L.C[k-1][1])} в ${P(p)} равно ${f2(L.C[k-1][0]*p[0]+L.C[k-1][1]*p[1])} < ${L.C[k-1][2]} → не активно (есть запас). Ослабление не помогает: теневая цена y${k} = 0.`,
   ["0","1","Положительная","Нельзя сказать"])});
 
+// ---- Targeted exam enhancements for §5 (Due fasi) & §7 (Altri argomenti)
+const roExtra=[
+ [5,2,"A cosa serve il metodo delle due fasi nel simplesso?","Зачем нужен двухфазный метод (metodo delle due fasi) в симплекс-методе?",
+  ["A trovare una soluzione di base ammissibile iniziale quando l'origine non è ammissibile","A risolvere problemi non lineari","A eliminare tutte le variabili di slack","A calcolare il determinante di A"],
+  "La fase 1 minimizza la somma delle variabili artificiali.","Фаза 1 минимизирует сумму искусственных переменных.",
+  "Si aggiungono variabili artificiali ai vincoli (= o ≥) e in Fase 1 si minimizza la loro somma. Se il minimo è > 0 il problema originale è inammissibile; se è 0 si passa alla Fase 2 con la funzione obiettivo originale.",
+  "К ограничениям (= или ≥) добавляют искусственные переменные и на фазе 1 минимизируют их сумму. Если минимум > 0 — исходная задача несовместна; если 0 — переходим к фазе 2 с исходной целевой функцией.",
+  ["Найти начальное допустимое базисное решение, когда ноль недопустим","Решать нелинейные задачи","Убрать все slack-переменные","Вычислить определитель A"]],
+ [5,3,"Nel metodo delle due fasi, se alla fine della Fase 1 la somma ottima delle variabili artificiali è strettamente positiva (> 0), cosa si conclude?","В двухфазном методе, если по итогам фазы 1 минимум суммы искусственных переменных строго > 0, какой вывод?",
+  ["Il problema originale è inammissibile (regione ammissibile vuota)","La soluzione è ottima","Il problema è illimitato","Bisogna cambiare segno alla funzione obiettivo"],
+  "Non si riesce ad azzerare le variabili artificiali.","Невозможно обнулить искусственные переменные.",
+  "Se non è possibile annullare le variabili artificiali, non esiste alcun punto che soddisfi tutti i vincoli originali contemporaneamente → il problema è inammissibile.",
+  "Если искусственные переменные нельзя сделать равными нулю, ни одна точка не удовлетворяет всем ограничениям сразу → задача несовместна.",
+  ["Исходная задача несовместна (допустимая область пуста)","Решение оптимально","Задача неограниченна","Нужно сменить знак целевой функции"]],
+ [7,2,"Nella programmazione lineare intera (PLI), il valore ottimo della PLI (massimizzazione) rispetto al suo rilassamento continuo è…","В целочисленном программировании (PLI) оптимальное значение (максимум) по сравнению с непрерывной релаксацией…",
+  ["Minore o uguale (≤)","Sempre strettamente maggiore","Sempre identico","Impossibile da confrontare"],
+  "I punti interi sono un sottoinsieme della regione continua.","Целые точки — подмножество непрерывной области.",
+  "Rimuovere il vincolo di interezza allarga la regione ammissibile, quindi il massimo del rilassamento continuo è un limite superiore (upper bound) per la PLI: z*_PLI ≤ z*_LP.",
+  "Отказ от целочисленности расширяет допустимую область, поэтому максимум релаксации — верхняя оценка для PLI: z*_PLI ≤ z*_LP.",
+  ["Меньше или равно (≤)","Всегда строго больше","Всегда равно","Сравнить нельзя"]],
+ [7,2,"Nel Branch & Bound per un problema di massimizzazione, quando si può potare (fathom) un nodo dell'albero?","В методе ветвей и границ (Branch & Bound) для задачи максимизации когда можно отсечь узел?",
+  ["Se il suo upper bound (rilassamento) è ≤ alla migliore soluzione intera già trovata, o è inammissibile, o è già intero","Solo se tutte le variabili sono uguali a 1","Mai prima di visitare tutte le foglie","Quando il tempo supera 1 secondo"],
+  "Non può migliorare il record attuale.","Узел не сможет улучшить текущий рекорд.",
+  "Si chiude un nodo in tre casi: (1) sottoproblema inammissibile; (2) ottimo del rilassamento già intero (nuovo candidato); (3) bound ≤ incumbent (impossibile fare meglio).",
+  "Узел закрывается в трёх случаях: (1) подзадача несовместна; (2) решение релаксации уже целочисленно; (3) оценка ≤ текущего рекорда.",
+  ["Если верхняя оценка ≤ лучшего найденного целого решения, либо подзадача несовместна, либо решение уже целое","Только если все переменные равны 1","Никогда до обхода всех листьев","Через 1 секунду"]]
+];
+roExtra.forEach(x=>q.push(x));
+
 QUIZ.add({id:"ro",q});
 })();

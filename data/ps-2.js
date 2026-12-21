@@ -160,5 +160,38 @@ times(8,()=>{const mu0=pick([50,100,200]),sg=pick([8,10,12,15]),n=pick([25,36,64
   `1) Calcoliamo l'errore standard della media: σ / √n = ${sg} / √${n} = ${sg} / ${Math.sqrt(n)} = ${f4(sg/Math.sqrt(n))}.\n2) La statistica z misura di quanti errori standard la media campionaria x̄ si discosta da μ₀:\nz = (${xb} − ${mu0}) / ${f4(sg/Math.sqrt(n))} = ${f2(z)}.`,
   `1) Считаем стандартную ошибку среднего: σ / √n = ${sg} / √${n} = ${sg} / ${Math.sqrt(n)} = ${f4(sg/Math.sqrt(n))}.\n2) Статистика z показывает, на сколько таких ошибок выборочное среднее x̄ отклонилось от гипотезы μ₀:\nz = (${xb} − ${mu0}) / ${f4(sg/Math.sqrt(n))} = ${f2(z)}.`)});
 
+// ---- Targeted exam enhancements for §5, §6, §7 (R)
+const psExtra=[
+ [7,1,"In R, quale funzione restituisce la varianza campionaria corretta (divisa per n−1) di un vettore x?","В R какая функция возвращает исправленную выборочную дисперсию (деление на n−1) вектора x?",
+  ["var(x)","sd(x)","mean(x)","median(x)"],
+  "sd() è la deviazione standard (radice della varianza).","sd() — стандартное отклонение (корень из дисперсии).",
+  "In R `var(x)` calcola s² = Σ(xᵢ − x̄)² / (n − 1); `sd(x)` calcola la radice quadrata s.",
+  "В R `var(x)` считает s² = Σ(xᵢ − x̄)² / (n − 1), а `sd(x)` — корень s."],
+ [7,1,"In R, cosa calcola `pnorm(q, mean = μ, sd = σ)`?","В R что вычисляет `pnorm(q, mean = μ, sd = σ)`?",
+  ["La probabilità cumulata P(X ≤ q)","Il quantile (valore inverso)","Un numero casuale normale","La densità f(q)"],
+  "Il prefisso p- sta per probability (CDF).","Префикс p- означает вероятность (функция распределения CDF).",
+  "La convenzione di R è: `d*` = densità, `p*` = funzione di ripartizione P(X ≤ q), `q*` = quantile inverso, `r*` = campioni casuali.",
+  "В R единое соглашение: `d*` — плотность, `p*` — CDF P(X ≤ q), `q*` — квантиль, `r*` — случайная выборка.",
+  ["Кумулятивную вероятность P(X ≤ q)","Квантиль (обратную функцию)","Случайное нормальное число","Плотность f(q)"]],
+ [7,2,"In R, quale comando esegue una regressione lineare di y rispetto a x?","В R какая команда строит линейную регрессию y по x?",
+  ["lm(y ~ x)","cor(y, x)","t.test(y, x)","summary(x)"],
+  "lm = linear model.","lm = линейная модель.",
+  "`lm(y ~ x)` stima y = a + b·x. Con `summary(lm(y ~ x))` si vedono coefficienti, p-value e R².",
+  "`lm(y ~ x)` оценивает модель y = a + b·x. Команда `summary(lm(y ~ x))` выводит коэффициенты, p-value и R²."],
+ [6,2,"In un test d'ipotesi, l'errore di primo tipo (α) consiste nel…","В проверке гипотез ошибка первого рода (α) состоит в том, что…",
+  ["Rifiutare H₀ quando H₀ è vera (falso positivo)","Non rifiutare H₀ quando H₀ è falsa","Calcolare male la media","Usare n troppo grande"],
+  "α = falso allarme.","α = ложная тревога.",
+  "Errore di tipo I (probabilità α): rifiutare H₀ vera. Errore di tipo II (probabilità β): non rifiutare H₀ falsa. La potenza del test è 1 − β.",
+  "Ошибка I рода (α): отвергнуть верную H₀. Ошибка II рода (β): не отвергнуть ложную H₀. Мощность теста = 1 − β.",
+  ["Отвергнуть H₀, когда она верна (ложноположительный результат)","Не отвергнуть H₀, когда она ложна","Ошибиться при расчёте среднего","Взять слишком большое n"]],
+ [6,2,"Come varia la larghezza di un intervallo di confidenza se si passa dal 95% al 99% (a parità di n)?","Как изменится ширина доверительного интервала при переходе от 95% к 99% (при том же n)?",
+  ["Aumenta (z passa da 1.96 a 2.58)","Diminuisce","Resta identica","Diventa zero"],
+  "Per essere più sicuri serve una rete più larga.","Чтобы быть увереннее, нужна более широкая «сеть».",
+  "Il margine di errore è z_(α/2) · σ/√n. Aumentando il livello di confidenza, z aumenta e l'intervallo si allarga. Per restringerlo serve aumentare n.",
+  "Погрешность = z_(α/2) · σ/√n. При росте доверительной вероятности z растёт, интервал расширяется. Чтобы сузить его, нужно увеличить n.",
+  ["Увеличится (z вырастет с 1.96 до 2.58)","Уменьшится","Не изменится","Станет равна нулю"]]
+];
+psExtra.forEach(x=>q.push(x));
+
 QUIZ.add({id:"ps",q});
 })();

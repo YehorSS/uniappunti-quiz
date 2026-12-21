@@ -140,5 +140,235 @@ times(12,()=>{const S0=int(0,2);let s=S0,blocked=[];const ops=[],st=[];for(let k
   `${st.map(x=>x[1]).join("\n")}\nИтог: S = ${s}; заблокировано ${blocked.length}${blocked.length?` (${blocked.join(", ")})`:""}. При отрицательном S |S| = числу ждущих.`,
   [ok.replace("bloccati","заблокировано"),...wrongs(ok,[`S = ${s+1}, bloccati: ${blocked.length}`,`S = ${Math.max(0,s)}, bloccati: ${Math.max(0,-s)}`,`S = ${s}, bloccati: ${blocked.length+1}`,`S = ${S0}, bloccati: 0`,`S = ${s-1}, bloccati: ${blocked.length+1}`]).map(x=>x.replace("bloccati","заблокировано"))])});
 
+// ---- Real exam additions (UNICAM SO prove 2018–2025)
+// 1) FAT chain byte -> physical block lookup (Esame 20/02/2024)
+times(10,()=>{
+ const bk=pick([1,2,3,4]),bs=bk*1024;
+ const chain=distinct(5,1,15);
+ const fat={};
+ for(let i=0;i<chain.length-1;i++)fat[chain[i]]=chain[i+1];
+ fat[chain[chain.length-1]]="EOF";
+ // Add 2 decoy entries
+ for(let d=0;d<2;d++){const k=int(1,15);if(!(k in fat))fat[k]=int(1,15);}
+ const logIdx=int(1,chain.length-1),off=int(50,bs-50),bytePos=logIdx*bs+off,ok=chain[logIdx];
+ const rows=Object.keys(fat).map(Number).sort((a,b)=>a-b).map(k=>`${k}→${fat[k]}`).join(", ");
+ const wrongBlk=wrongs(ok,[chain[Math.max(0,logIdx-1)],chain[Math.min(chain.length-1,logIdx+1)],chain[0],Math.floor(bytePos/1024),logIdx,ok+1,ok+2].filter(x=>x!==undefined&&x!=="EOF"));
+ add(8,3,`File system FAT con blocchi da ${bk} KB (${bs} byte). Frammento FAT: {${rows}}. Il file inizia al blocco ${chain[0]}. In quale blocco fisico si trova il byte ${bytePos}?`,
+  `Файловая система FAT, блоки по ${bk} КБ (${bs} байт). Фрагмент FAT: {${rows}}. Файл начинается с блока ${chain[0]}. В каком физическом блоке находится байт ${bytePos}?`,
+  ok,wrongBlk,
+  `Dividi ${bytePos} / ${bs} per trovare il blocco logico, poi segui la catena FAT da ${chain[0]}.`,
+  `Подели ${bytePos} / ${bs}, чтобы получить логический блок, затем пройди по цепочке FAT от ${chain[0]}.`,
+  `1) Blocco logico = ⌊${bytePos} / ${bs}⌋ = ${logIdx} (offset ${off} byte).\n2) Catena FAT partendo da ${chain[0]}: ${chain.slice(0,logIdx+1).join(" → ")}.\n3) Il blocco logico ${logIdx} corrisponde al blocco fisico ${ok}.`,
+  `1) Логический блок = ⌊${bytePos} / ${bs}⌋ = ${logIdx} (смещение ${off} байт).\n2) Цепочка FAT от ${chain[0]}: ${chain.slice(0,logIdx+1).join(" → ")}.\n3) Логический блок ${logIdx} находится в физическом блоке ${ok}.`);
+});
+
+// 2) Contiguous vs Linked disk accesses (Esame 15/07/2024)
+times(8,(t)=>{
+ const last=int(1,5),next=last+int(2,6),isContig=t%2===0;
+ const ok=isContig?1:(next-last);
+ add(8,2,`Un file ha record di 512 B su blocchi da 512 B (info già in RAM). Ultimo record letto: ${last}. Prossimo da scrivere: ${next}. Quanti accessi a disco con allocazione ${isContig?"contigua":"concatenata"}?`,
+  `Файл состоит из записей по 512 Б на блоках по 512 Б (метаданные в RAM). Последняя прочитанная запись: ${last}. Следующая для записи: ${next}. Сколько обращений к диску при ${isContig?"смежном (contigua)":"связном (concatenata)"} размещении?`,
+  ok,num(ok,[1,next-last,next-last+1,next,next-last-1],1),
+  isContig?`Allocazione contigua: indirizzo calcolato direttamente in RAM.`:`Allocazione concatenata: devi seguire i puntatori blocco per blocco.`,
+  isContig?`Смежное размещение: адрес вычисляется напрямую в RAM.`:`Связное размещение: нужно идти по указателям блок за блоком.`,
+  isContig?`Con allocazione contigua il blocco del record ${next} si calcola direttamente (base + offset): basta 1 solo accesso a disco per scriverlo.`:`Con allocazione concatenata bisogna leggere i blocchi intermedi (${last+1}…${next-1}) per seguire i puntatori e poi scrivere il blocco ${next}: ${next-last} accessi totali.`,
+  isContig?`При смежном размещении номер блока для записи ${next} вычисляется напрямую (base + offset): нужно всего 1 обращение к диску для записи.`:`При связном размещении нужно пройти промежуточные блоки (${last+1}…${next-1}) по указателям и записать блок ${next}: всего ${next-last} обращений.`);
+});
+
+// 3) Variable partition allocation: First Fit, Best Fit, Worst Fit (Esame 24/02/2025)
+times(9,(t)=>{
+ const holes=[10,4,20,18,7,9,12,15].map(x=>x+(t%3)*2);
+ const req=[int(5,11),int(6,13)];
+ const alg=["First Fit","Best Fit","Worst Fit"][t%3];
+ const h=holes.slice(),chosen=[];
+ for(const rq of req){
+  let idx=-1;
+  if(alg==="First Fit")idx=h.findIndex(v=>v>=rq);
+  else if(alg==="Best Fit"){let best=1e9;h.forEach((v,i)=>{if(v>=rq&&v<best){best=v;idx=i}})}
+  else{let worst=-1;h.forEach((v,i)=>{if(v>=rq&&v>worst){worst=v;idx=i}})}
+  chosen.push(h[idx]);h[idx]-=rq;
+ }
+ const ok=`${chosen[0]} KB, ${chosen[1]} KB`;
+ const sim=name=>{const hh=holes.slice(),c=[];for(const rq of req){let idx=-1;if(name==="First Fit")idx=hh.findIndex(v=>v>=rq);else if(name==="Best Fit"){let b=1e9;hh.forEach((v,i)=>{if(v>=rq&&v<b){b=v;idx=i}})}else{let w=-1;hh.forEach((v,i)=>{if(v>=rq&&v>w){w=v;idx=i}})}c.push(hh[idx]);hh[idx]-=rq}return `${c[0]} KB, ${c[1]} KB`};
+ add(6,2,`Buchi di memoria liberi (in ordine): ${holes.join(" KB, ")} KB. Richieste in sequenza: ${req[0]} KB e ${req[1]} KB. Quali buchi iniziali sceglie ${alg}?`,
+  `Свободные «дыры» памяти (по порядку): ${holes.join(" КБ, ")} КБ. Последовательные запросы: ${req[0]} КБ и ${req[1]} КБ. Какие исходные блоки выберет ${alg}?`,
+  ok,wrongs(ok,[sim("First Fit"),sim("Best Fit"),sim("Worst Fit"),`${holes[0]} KB, ${holes[1]} KB`,`${Math.max(...holes)} KB, ${Math.min(...holes)} KB`]),
+  alg==="First Fit"?`Primo buco grande abbastanza.`:alg==="Best Fit"?`Il buco più piccolo che contiene la richiesta.`:`Il buco più grande disponibile.`,
+  alg==="First Fit"?`Первый подходящий по размеру блок.`:alg==="Best Fit"?`Самый маленький подходящий блок.`:`Самый большой доступный блок.`,
+  `1) Per ${req[0]} KB con ${alg} → scelto buco da ${chosen[0]} KB (resta ${chosen[0]-req[0]} KB).\n2) Per ${req[1]} KB con ${alg} → scelto buco da ${chosen[1]} KB.`,
+  `1) Для ${req[0]} КБ по ${alg} → выбран блок ${chosen[0]} КБ (остаток ${chosen[0]-req[0]} КБ).\n2) Для ${req[1]} КБ по ${alg} → выбран блок ${chosen[1]} КБ.`);
+});
+
+// 4) Page Table & Logical Address Space sizing (Esami 18/06/2024, 11/02/2025, 18/12/2025)
+[[256,16,128],[512,16,256],[256,18,128],[128,16,64],[512,18,128],[1024,20,512]].forEach(([entries,paBits,frames])=>{
+ const fBits=Math.log2(frames),offBits=paBits-fBits,pageSize=2**offBits,las=entries*pageSize;
+ const fmt=v=>v>=1024*1024?`${v/1024/1024} MB`:`${v/1024} KB`;
+ const ok=fmt(las);
+ add(6,3,`Tabella delle pagine con max ${entries} entry. Indirizzo fisico: ${paBits} bit. La RAM ha ${frames} frame. Dimensione dello spazio di indirizzamento logico?`,
+  `Таблица страниц: макс. ${entries} записей. Физический адрес: ${paBits} бит. В RAM ${frames} кадров. Размер логического адресного пространства?`,
+  ok,wrongs(ok,[fmt(las/2),fmt(las*2),fmt(2**paBits),fmt(entries*256),fmt(frames*pageSize),fmt(las*4),fmt(las/4),fmt(entries*pageSize*2+pageSize*frames)]),
+  `Bit offset = bit fisici − log₂(frame). Spazio logico = entry × dimensione pagina.`,
+  `Биты смещения = физ. биты − log₂(кадры). Лог. пространство = записи × размер страницы.`,
+  `1) Frame = ${frames} = 2^${fBits} → ${fBits} bit per il frame.\n2) Offset = ${paBits} − ${fBits} = ${offBits} bit → pagina da 2^${offBits} = ${pageSize} B.\n3) Spazio logico = ${entries} × ${pageSize} B = ${ok}.`,
+  `1) Кадры = ${frames} = 2^${fBits} → ${fBits} бит на кадр.\n2) Смещение = ${paBits} − ${fBits} = ${offBits} бит → страница 2^${offBits} = ${pageSize} Б.\n3) Лог. пространство = ${entries} × ${pageSize} Б = ${ok}.`);
+});
+
+// 5) Banker's minimum x in Available for safe state (Esami 20/02/2024, 24/02/2025)
+times(8,()=>{
+ const alloc=[[0,0,0],[0,int(1,2),1],[0,int(2,3),0]];
+ const max=[[int(2,3),int(2,3),int(1,2)],[1,int(3,4),2],[2,int(3,4),2]];
+ const need=max.map((m,i)=>sub(m,alloc[i]));
+ const aAvail=int(2,3),cAvail=int(1,2);
+ let minX=null;
+ for(let x=0;x<=6;x++){
+  if(safeSeq({n:3,m:3,alloc,need,max,avail:[aAvail,x,cAvail]}).safe){minX=x;break}
+ }
+ if(minX===null)return;
+ const tbl="\n"+["|P|Alloc|Max|Need|",...alloc.map((a,i)=>`|P${i}|${V(a)}|${V(max[i])}|${V(need[i])}|`)].join("\n")+"\n";
+ add(5,3,`Banchiere: Available = (${aAvail}, x, ${cAvail}).${tbl}Qual è il minimo valore intero di x affinché lo stato sia sicuro?`,
+  `Банкир: Available = (${aAvail}, x, ${cAvail}).${tbl}Каково минимальное целое x, чтобы состояние было безопасным?`,
+  minX,num(minX,[Math.max(0,minX-1),minX+1,minX+2,minX+3],0),
+  `Prova x = 0, 1, 2… finché almeno un processo ha Need ≤ Available e poi libera Alloc.`,
+  `Перебери x = 0, 1, 2… пока хотя бы у одного процесса Need ≤ Available и затем освободи Alloc.`,
+  `Con x = ${minX}, Available = (${aAvail}, ${minX}, ${cAvail}) permette di completare tutti i processi (Need ≤ Work a ogni passo). Con x < ${minX} nessuno può terminare in sicurezza.`,
+  `При x = ${minX} вектор Available = (${aAvail}, ${minX}, ${cAvail}) позволяет безопасно завершить все процессы. При x < ${minX} безопасной последовательности нет.`);
+});
+
+// 6) Disk scheduling: C-LOOK and SCAN with explicit direction (Esami 18/06/2024, 11/02/2025, 18/12/2025)
+function diskAdv(start,req,alg,dir,maxCyl=199){
+ let pos=start,path=[start],tot=0;
+ const up=req.filter(x=>x>=pos).sort((a,b)=>a-b);
+ const down=req.filter(x=>x<pos).sort((a,b)=>b-a);
+ const go=seq=>seq.forEach(x=>{tot+=Math.abs(x-pos);pos=x;path.push(x)});
+ if(alg==="SCAN"){
+  if(dir==="up"){go(up);if(down.length){if(pos!==maxCyl){tot+=maxCyl-pos;pos=maxCyl;path.push(maxCyl)}go(down)}}
+  else{go(down);if(up.length){if(pos!==0){tot+=pos;pos=0;path.push(0)}go(up)}}
+ }else{ // C-LOOK
+  if(dir==="up"){go(up);if(down.length)go(down.slice().reverse())}
+  else{go(down);if(up.length)go(up.slice().reverse())}
+ }
+ return{tot,path};
+}
+times(16,(t)=>{
+ const start=int(60,120),req=distinct(6,5,190),alg=t%2===0?"SCAN":"C-LOOK",dir=t%4<2?"up":"down";
+ const {tot,path}=diskAdv(start,req,alg,dir,199);
+ const alt=diskAdv(start,req,alg==="SCAN"?"C-LOOK":"SCAN",dir,199).tot;
+ const altDir=diskAdv(start,req,alg,dir==="up"?"down":"up",199).tot;
+ const dirIt=dir==="up"?"crescente (es. 89→90)":"decrescente (es. 90→89)";
+ const dirRu=dir==="up"?"вверх (напр. 89→90)":"вниз (напр. 90→89)";
+ add(7,3,`Disco con cilindri 0–199. Testina su ${start}, direzione ${dirIt}. Richieste: ${req.join(", ")}. Spostamento totale con ${alg}?`,
+  `Диск: цилиндры 0–199. Головка на ${start}, направление ${dirRu}. Запросы: ${req.join(", ")}. Суммарное перемещение при ${alg}?`,
+  tot,num(tot,[alt,altDir,disk(start,req,"FCFS").tot,disk(start,req,"SSTF").tot],1),
+  alg==="SCAN"?`SCAN arriva fino al bordo del disco (${dir==="up"?199:0}) prima di invertire.`:`C-LOOK serve fino all'ultima richiesta nella direzione e poi salta all'estremo opposto (senza toccare il bordo).`,
+  alg==="SCAN"?`SCAN доходит до края диска (${dir==="up"?199:0}), затем разворачивается.`:`C-LOOK идёт до последнего запроса в направлении, затем прыгает к дальнему запросу с другой стороны (не трогая край).`,
+  `Percorso ${alg}: ${path.join(" → ")}.\nSomma salti = ${tot}.`,
+  `Путь ${alg}: ${path.join(" → ")}.\nСумма переходов = ${tot}.`);
+});
+
+// 7) Real exam theory: Process states, CPU/IO-bound, Sync, File System, Holt
+const soExamTheory=[
+ [1,2,"Che cosa si intende per processo CPU-bound rispetto a un processo I/O-bound?","Чем процесс CPU-bound отличается от I/O-bound?",
+  ["CPU-bound usa molto calcolo e poco I/O; I/O-bound fa frequenti attese I/O","CPU-bound usa solo RAM; I/O-bound usa solo disco","CPU-bound non può essere interrotto","I/O-bound ha sempre priorità minima"],
+  "Pensa a dove passa più tempo il processo.","Подумай, где процесс проводит больше времени.",
+  "Un processo CPU-bound alterna lunghi burst di CPU a brevi operazioni I/O; un I/O-bound fa brevi burst di CPU e frequenti richieste I/O (come editor o browser).",
+  "CPU-bound проводит много времени в вычислениях с короткими операциями I/O; I/O-bound делает короткие всплески CPU и часто ждёт I/O.",
+  ["CPU-bound много считает и мало ждёт I/O; I/O-bound часто ждёт I/O","CPU-bound использует только RAM; I/O-bound только диск","CPU-bound нельзя прерывать","У I/O-bound всегда минимальный приоритет"]],
+ [3,2,"Quali algoritmi di scheduling della CPU privilegiano i processi I/O-bound?","Какие алгоритмы планирования CPU благоволят процессам I/O-bound?",
+  ["SJF/SRTF, Round Robin e code multilivello con feedback (MLFQ)","Solo FCFS","Solo scheduling batch senza preemption","Nessuno, sono tutti identici"],
+  "Chi ha burst brevi viene servito prima.","Те, у кого короткий burst, обслуживаются раньше.",
+  "I processi I/O-bound hanno CPU burst brevi: SJF/SRTF li sceglie subito, Round Robin evita che vengano bloccati da un CPU-bound e MLFQ li tiene nelle code ad alta priorità.",
+  "У процессов I/O-bound короткие CPU burst: SJF/SRTF выбирает их первыми, Round Robin не даёт CPU-bound их «забить», а MLFQ держит в очередях высокого приоритета.",
+  ["SJF/SRTF, Round Robin и MLFQ","Только FCFS","Только пакетное планирование без вытеснения","Никакие, все одинаковы"]],
+ [2,2,"Nel diagramma degli stati di un processo, quale transizione avviene quando scade il quanto di tempo (time slice)?","На диаграмме состояний процесса какой переход происходит при истечении кванта времени?",
+  ["Running → Ready","Running → Blocked","Ready → Blocked","Blocked → Running"],
+  "Il processo è ancora pronto a lavorare, gli è solo finita la fascia CPU.","Процесс готов работать дальше, у него просто кончился квант CPU.",
+  "Alla scadenza del quanto il processo passa da Running a Ready (preemption). Va in Blocked solo se aspetta I/O o un semaforo.",
+  "При окончании кванта процесс переходит из Running в Ready (вытеснение). В Blocked он уходит только при ожидании I/O или семафора."],
+ [2,2,"Quale transizione di stato di un processo NON è possibile?","Какой переход состояния процесса НЕВОЗМОЖЕН?",
+  ["Blocked → Running","Running → Blocked","Blocked → Ready","Running → Ready"],
+  "Un processo appena sbloccato deve prima mettersi in coda.","Только что разблокированный процесс сначала должен встать в очередь.",
+  "Quando termina un'operazione di I/O, il processo passa da Blocked a Ready (in coda), mai direttamente a Running senza passare dallo scheduler.",
+  "После завершения I/O процесс переходит из Blocked в Ready (в очередь), но никогда напрямую в Running мимо планировщика."],
+ [4,3,"Un semaforo binario usato correttamente per una sezione critica garantisce…","Двоичный семафор при корректном использовании для критической секции гарантирует…",
+  ["Mutua esclusione e progresso, ma non necessariamente attesa limitata (bounded waiting)","Solo attesa limitata","Assenza totale di deadlock in ogni programma","Che non serva mai il SO"],
+  "Safety sì, fairness/starvation dipende dalla coda.","Mutual exclusion — да, отсутствие голодания зависит от очереди.",
+  "Se la coda del semaforo non è FIFO garantisce mutua esclusione (safety), ma non necessariamente liveness/bounded waiting (un processo può subire starvation). Inoltre un uso errato può causare deadlock.",
+  "Если очередь семафора не FIFO, гарантируется взаимное исключение (safety), но не ограниченное ожидание (возможен starvation). Также семафор НЕ предотвращает deadlock при неправильном порядке операций.",
+  ["Взаимное исключение и прогресс, но не обязательно ограниченное ожидание","Только ограниченное ожидание","Полное отсутствие deadlock в любой программе","Что ОС не нужна"]],
+ [4,3,"Perché l'uso dei semafori NON evita da solo il problema del deadlock?","Почему сами по себе семафоры НЕ спасают от deadlock?",
+  ["Perché due processi possono acquisire due semafori in ordine opposto e bloccarsi a vicenda","Perché i semafori funzionano solo con un processo","Perché la P() non è atomica","Perché non esistono semafori binari"],
+  "Pensa a P(A) then P(B) vs P(B) then P(A).","Представь P(A) затем P(B) против P(B) затем P(A).",
+  "Se P1 fa P(S1) poi P(S2) e P2 fa P(S2) poi P(S1), entrambi si bloccano per sempre in attesa circolare: deadlock.",
+  "Если P1 делает P(S1), потом P(S2), а P2 делает P(S2), потом P(S1), оба навсегда застревают в циклическом ожидании: deadlock.",
+  ["Два процесса могут захватить два семафора в обратном порядке и заблокировать друг друга","Семафоры работают только с одним процессом","Операция P() не атомарна","Двоичных семафоров не существует"]],
+ [4,2,"Nell'istruzione atomica TSL (Test-and-Set Lock), cosa fa enter_region(lock)?","В атомарной инструкции TSL (Test-and-Set Lock) что делает enter_region(lock)?",
+  ["Imposta lock = 1 in modo atomico e cicla finché il vecchio valore era 1","Spegne il processore","Libera il semaforo con V()","Mette il processo in coda su disco"],
+  "È busy waiting su un'istruzione indivisibile.","Это активное ожидание на неделимой инструкции.",
+  "TSL legge il vecchio valore di lock e lo scrive a 1 in un solo passo atomico. Se era 0 il processo entra; se era 1 continua a riprovare (spin-lock).",
+  "TSL читает старое значение lock и записывает 1 за один атомарный шаг. Если был 0 — процесс входит; если 1 — крутится в цикле (spin-lock).",
+  ["Атомарно ставит lock = 1 и крутится, пока старое значение равно 1","Выключает процессор","Освобождает семафор через V()","Ставит процесс в очередь на диск"]],
+ [4,2,"Nella versione senza busy waiting di Down-P(S), che cosa fa il processo se S.value < 0 dopo il decremento?","В реализации Down-P(S) без активного ожидания что делает процесс, если после декремента S.value < 0?",
+  ["Si aggiunge alla coda S.list ed esegue la system call bloccante block()","Continua a girare in un while infinito","Aumenta S.value di 1 ed esce","Termina il processo"],
+  "Si addormenta finché una V() lo sveglia.","Засыпает, пока V() его не разбудит.",
+  "Per evitare busy waiting, il processo viene inserito nella coda associata al semaforo e sospeso con block() fino a quando un altro processo chiama signal/V() e fa wakeup().",
+  "Чтобы не тратить CPU в пустом цикле, процесс ставится в очередь семафора и усыпляется системным вызовом block() до вызова signal/V() (wakeup).",
+  ["Добавляется в очередь S.list и вызывает блокирующий block()","Продолжает крутиться в бесконечном while","Увеличивает S.value на 1 и выходит","Завершает процесс"]],
+ [5,2,"Nel grafo di Holt (grafo di allocazione delle risorse), la presenza di un ciclo è condizione…","В графе Холта (графе распределения ресурсов) наличие цикла — это условие…",
+  ["Necessaria sempre; sufficiente solo se ogni tipo di risorsa ha una sola istanza","Sempre sia necessaria sia sufficiente","Solo sufficiente, mai necessaria","Irrilevante per il deadlock"],
+  "Con più istanze della stessa risorsa un processo esterno può liberare il ciclo.","При нескольких экземплярах ресурса внешний процесс может разорвать цикл.",
+  "Senza ciclo non c'è mai deadlock (condizione necessaria). Se c'è un ciclo e ogni risorsa ha 1 istanza, il deadlock è certo (sufficiente); con più istanze potrebbe non esserci.",
+  "Без цикла deadlock невозможен (необходимое условие). При 1 экземпляре каждого ресурса цикл гарантирует deadlock (достаточное); при нескольких экземплярах — не обязательно.",
+  ["Всегда необходимое; достаточное, только если у каждого типа ресурса 1 экземпляр","Всегда и необходимое, и достаточное","Только достаточное, никогда не необходимое","Не имеет значения для deadlock"]],
+ [6,2,"Quando si verifica un page fault in un sistema a paginazione?","Когда происходит page fault в системе со страничной памятью?",
+  ["Quando la pagina riferita non è presente in RAM (bit di validità/presenza = 0)","Quando la cache L1 è piena","Quando il processo usa più di 1 thread","Solo all'avvio del PC"],
+  "La MMU controlla il bit di presenza nella page table.","MMU проверяет бит присутствия в таблице страниц.",
+  "Un page fault scatta quando il programma accede a una pagina logica il cui bit di presenza è 0: il SO la carica da disco in un frame libero (o sostituendone una) e aggiorna la tabella.",
+  "Page fault возникает при обращении к логической странице с битом присутствия 0: ОС загружает её с диска в свободный (или вытесненный) кадр и обновляет таблицу.",
+  ["Когда нужной страницы нет в RAM (бит присутствия = 0)","Когда переполнен кэш L1","Когда у процесса больше 1 потока","Только при старте ПК"]],
+ [6,2,"In un sistema a partizioni variabili, la frammentazione esterna è…","В системе с переменными разделами внешняя фрагментация — это…",
+  ["Spazio libero totale sufficiente, ma spezzato in buchi non contigui troppo piccoli","Spazio sprecato dentro l'ultimo blocco allocato","Mancanza di spazio su disco","Errori nella page table"],
+  "Tanti buchi piccoli tra i processi.","Много маленьких «дыр» между процессами.",
+  "La frammentazione esterna nasce quando la memoria libera esiste ma non è contigua (si risolve con compattazione o paginazione). La frammentazione interna è lo spreco dentro una partizione/pagina assegnata.",
+  "Внешняя фрагментация — когда свободной памяти суммарно хватает, но она разбита на мелкие несмежные куски (лечится компактизацией или пагинацией). Внутренняя — потери внутри выделенного блока.",
+  ["Достаточный суммарный свободный объём, разбитый на мелкие несмежные дыры","Потери внутри последнего выделенного блока","Нехватка места на диске","Ошибки в таблице страниц"]],
+ [8,1,"Quale allocazione di file su disco soffre di frammentazione esterna ma offre l'accesso diretto più veloce?","Какое размещение файлов на диске страдает от внешней фрагментации, но даёт самый быстрый прямой доступ?",
+  ["Allocazione contigua","Lista concatenata","FAT","i-node"],
+  "Tutti i blocchi del file sono uno di fila all'altro.","Все блоки файла лежат подряд.",
+  "Nell'allocazione contigua il blocco i-esimo è semplicemente base + i (accesso diretto O(1)), ma creare/ingrandire file lascia buchi tra loro (frammentazione esterna).",
+  "При смежном размещении i-й блок вычисляется как base + i (прямой доступ O(1)), но создание и рост файлов порождают внешнюю фрагментацию.",
+  ["Смежное размещение (contigua)","Связный список","FAT","i-node"]],
+ [8,2,"Quale svantaggio principale ha l'allocazione a lista concatenata dei file su disco?","Какой главный недостаток у связного списка (lista concatenata) для хранения файлов?",
+  ["L'accesso diretto è lento (bisogna scorrere i blocchi dal primo)","Non supporta file grandi","Soffre di grave frammentazione esterna","Richiede blocchi tutti contigui"],
+  "Ogni blocco ha solo il puntatore al successivo.","Каждый блок хранит только указатель на следующий.",
+  "Con lista concatenata niente frammentazione esterna e ottimo accesso sequenziale, ma per arrivare al blocco k serve leggere i k−1 precedenti. La tabella FAT risolve questo tenendo i puntatori in RAM.",
+  "У связного списка нет внешней фрагментации и хороший последовательный доступ, но для прямого доступа к блоку k нужно пройти все k−1 предыдущих. FAT решает это, храня указатели в RAM.",
+  ["Медленный прямой доступ (нужно идти по цепочке с начала)","Не поддерживает большие файлы","Сильная внешняя фрагментация","Требует смежных блоков"]],
+ [8,2,"In cosa la FAT migliora l'allocazione a lista concatenata?","Чем FAT лучше обычного связного списка?",
+  ["I puntatori ai blocchi sono in una tabella (spesso in RAM), rendendo rapido l'accesso diretto","Elimina del tutto i blocchi su disco","Non usa memoria centrale","Evita qualsiasi frammentazione interna"],
+  "I collegamenti sono separati dai dati.","Ссылки отделены от данных и собраны в таблицу.",
+  "Nella FAT tutti i puntatori sono raccolti in un'unica tabella (tenuta in cache/RAM): così si segue la catena senza fare letture su disco per ogni blocco intermedio.",
+  "В FAT все указатели собраны в одной таблице (кэшируемой в RAM), поэтому цепочку можно пройти без лишних обращений к диску на каждом промежуточном блоке.",
+  ["Указатели собраны в таблице (часто в RAM), что ускоряет прямой доступ","Полностью убирает блоки на диске","Не использует оперативную память","Избегает любой внутренней фрагментации"]],
+ [8,2,"Quale tipo di frammentazione caratterizza l'allocazione basata su i-node?","Какая фрагментация характерна для размещения файлов через i-node?",
+  ["Frammentazione interna (solo nell'ultimo blocco del file)","Frammentazione esterna grave","Nessuna frammentazione neppure nell'ultimo blocco","Solo frammentazione dei registri CPU"],
+  "I blocchi possono stare ovunque sul disco, ma l'ultimo può essere mezzo vuoto.","Блоки могут лежать где угодно, но последний может быть заполнен не до конца.",
+  "Con i-node non c'è frammentazione esterna (i blocchi sono sparsi ovunque), ma l'ultimo blocco del file può contenere spazio inutilizzato (frammentazione interna).",
+  "У i-node нет внешней фрагментации (блоки разбросаны где угодно), но последний блок файла обычно заполнен не полностью (внутренняя фрагментация).",
+  ["Внутренняя (только в последнем блоке файла)","Сильная внешняя","Никакой даже в последнем блоке","Только фрагментация регистров CPU"]],
+ [8,1,"Come funziona la gestione dello spazio libero su disco tramite bitmap?","Как работает учёт свободного места на диске с помощью битовой карты (bitmap)?",
+  ["Ogni blocco del disco è rappresentato da 1 bit (es. 0 libero, 1 occupato)","Ogni blocco ha un nome testuale","Ogni file salva una copia del disco","Usa una pila LIFO"],
+  "1 bit per blocco.","1 бит на блок.",
+  "La bitmap è un vettore di bit lungo quanto il numero di blocchi del disco: bit=0 indica blocco libero, bit=1 occupato. È semplice trovare blocchi contigui, ma occupa RAM proporzionale al numero di blocchi.",
+  "Bitmap — это массив битов длиной по числу блоков диска: 0 — свободен, 1 — занят. Удобно искать смежные блоки, но занимает память пропорционально числу блоков.",
+  ["Каждому блоку соответствует 1 бит (0 — свободен, 1 — занят)","У каждого блока текстовое имя","Каждый файл хранит копию диска","Использует стек LIFO"]],
+ [8,2,"Quante tipologie di accesso a file sono efficienti con i-node?","Какой доступ к файлам эффективен при использовании i-node?",
+  ["Sia accesso sequenziale sia accesso diretto (via puntatori diretti/indiretti)","Solo accesso sequenziale","Solo accesso in scrittura","Solo file di dimensione fissa"],
+  "L'i-node indicizza i blocchi del singolo file.","i-node индексирует блоки конкретного файла.",
+  "L'i-node consente accesso diretto veloce tramite puntatori diretti e indiretti, e buon accesso sequenziale senza dover tenere in RAM una tabella gigante per tutto il disco come la FAT.",
+  "i-node обеспечивает быстрый прямой доступ через прямые и косвенные указатели и хороший последовательный доступ без необходимости держать в RAM таблицу на весь диск, как в FAT.",
+  ["И последовательный, и прямой (через прямые и косвенные указатели)","Только последовательный","Только запись","Только файлы фиксированного размера"]]
+];
+soExamTheory.forEach(x=>q.push(x));
+
 QUIZ.add({id:"so",q});
 })();

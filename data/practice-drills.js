@@ -730,9 +730,278 @@
 
   const generators = [topic0, topic1, topic2, topic3, topic4];
 
+  // Extra diverse exam-style patterns mixed into every topic so drills don't just repeat 10 templates.
+  function extraDrills(id, topic, k) {
+    const a = (k % 9) + 3;
+    const b = (k % 5) + 2;
+    const { print, array } = snippets[id];
+    const ifWrap = c => (id === "rust" ? `if ${c}` : `if (${c})`);
+
+    if (topic === 0) {
+      if (k % 4 === 0) {
+        const w = ["ciao", "java", "rust", "code", "dati", "heap", "node", "algo", "loop"][k % 9];
+        const code = id === "java" ? `System.out.println("${w}".length());`
+          : id === "rust" ? `println!("{}", "${w}".len());`
+          : `std::cout << std::string("${w}").size();`;
+        return output(code, w.length,
+          `Строка "${w}" содержит ${w.length} символов.`,
+          `La stringa "${w}" contiene ${w.length} caratteri.`);
+      }
+      if (k % 4 === 1) {
+        const w = ["alfabeto", "sistema", "memoria", "matrice", "vettore", "binario"][k % 6];
+        const idx = (k % 4) + 1;
+        const ch = w[idx];
+        const code = id === "java" ? `System.out.println("${w}".charAt(${idx}));`
+          : id === "rust" ? `println!("{}", "${w}".chars().nth(${idx}).unwrap());`
+          : `std::cout << std::string("${w}")[${idx}];`;
+        return output(code, ch,
+          `Индексация символов начинается с 0: символ на позиции ${idx} в "${w}" — '${ch}'.`,
+          `Gli indici partono da 0: il carattere in posizione ${idx} di "${w}" è '${ch}'.`);
+      }
+      if (k % 4 === 2) {
+        const w = ["uni", "lab", "sql", "tcp", "cpu", "ram"][k % 6];
+        const code = id === "java" ? `System.out.println("${w}".toUpperCase());`
+          : id === "rust" ? `println!("{}", "${w}".to_uppercase());`
+          : `std::cout << "${w}" << ":" << (${a} * ${b});`;
+        const ans = id === "cpp" ? `${w}:${a * b}` : w.toUpperCase();
+        return output(code, ans,
+          id === "cpp" ? `Сначала печатается "${w}:", затем произведение ${a} × ${b} = ${a * b}.` : `Метод переводит все буквы "${w}" в верхний регистр → ${ans}.`,
+          id === "cpp" ? `Prima stampa "${w}:", poi il prodotto ${a} × ${b} = ${a * b}.` : `Converte "${w}" in maiuscolo → ${ans}.`);
+      }
+      const code = id === "java" ? `System.out.printf("%d-%d", ${a}, ${b});`
+        : id === "rust" ? `println!("{}-{}", ${a}, ${b});`
+        : `std::cout << ${a} << "-" << ${b};`;
+      return output(code, `${a}-${b}`,
+        `Форматированный вывод подставляет ${a} и ${b} с дефисом между ними → ${a}-${b}.`,
+        `La stampa formattata inserisce ${a} e ${b} separati da un trattino → ${a}-${b}.`);
+    }
+
+    if (topic === 1) {
+      if (k % 4 === 0) {
+        // Bitwise XOR / AND / OR
+        const ops = [
+          ["&", (x, y) => x & y, "побитовое И (AND)", "AND bit a bit"],
+          ["|", (x, y) => x | y, "побитовое ИЛИ (OR)", "OR bit a bit"],
+          ["^", (x, y) => x ^ y, "побитовое исключающее ИЛИ (XOR)", "XOR bit a bit"]
+        ];
+        const [sym, fn, descRu, descIt] = ops[k % 3];
+        const ans = fn(a, b);
+        const code = id === "rust" ? `let r = ${a} ${sym} ${b};\nprintln!("{}", r);` : `int r = ${a} ${sym} ${b};\n${print("r")}`;
+        return output(code, ans,
+          `${a} (${a.toString(2)}) ${sym} ${b} (${b.toString(2)}) — ${descRu} → ${ans} (${ans.toString(2)}).`,
+          `${a} (${a.toString(2)}) ${sym} ${b} (${b.toString(2)}) — ${descIt} → ${ans} (${ans.toString(2)}).`);
+      }
+      if (k % 4 === 1) {
+        // Bit shift
+        const sh = (k % 2) + 1;
+        const left = k % 8 < 4;
+        const ans = left ? (a << sh) : (a >> sh);
+        const sym = left ? "<<" : ">>";
+        const code = id === "rust" ? `let x = ${a} ${sym} ${sh};\nprintln!("{}", x);` : `int x = ${a} ${sym} ${sh};\n${print("x")}`;
+        return output(code, ans,
+          left ? `Сдвиг влево на ${sh} эквивалентен умножению на ${2 ** sh}: ${a} × ${2 ** sh} = ${ans}.`
+               : `Сдвиг вправо на ${sh} эквивалентен целочисленному делению на ${2 ** sh}: ⌊${a} / ${2 ** sh}⌋ = ${ans}.`,
+          left ? `Shift a sinistra di ${sh} equivale a moltiplicare per ${2 ** sh}: ${a} × ${2 ** sh} = ${ans}.`
+               : `Shift a destra di ${sh} equivale alla divisione intera per ${2 ** sh}: ⌊${a} / ${2 ** sh}⌋ = ${ans}.`);
+      }
+      if (k % 4 === 2 && id !== "rust") {
+        // Prefix ++x vs postfix x++
+        const code = `int x = ${a};\nint y = ++x + ${b};\n${print("y")}`;
+        const ans = (a + 1) + b;
+        return output(code, ans,
+          `Префиксный ++x СНАЧАЛА увеличивает x (${a} → ${a + 1}), а потом прибавляет ${b} → ${ans}.`,
+          `++x prefisso PRIMA incrementa x (${a} → ${a + 1}), POI somma ${b} → ${ans}.`);
+      }
+      // Clock / modulo wrap
+      const h = (a * 3 + k) % 24;
+      const add = (b * 5) % 18 + 3;
+      const ans = (h + add) % 24;
+      const code = id === "rust"
+        ? `let h = (${h} + ${add}) % 24;\nprintln!("{}", h);`
+        : `int h = (${h} + ${add}) % 24;\n${print("h")}`;
+      return output(code, ans,
+        `Сложение по модулю 24: ${h} + ${add} = ${h + add}, остаток от деления на 24 равен ${ans}.`,
+        `Aritmetica modulo 24: ${h} + ${add} = ${h + add}, resto diviso 24 = ${ans}.`);
+    }
+
+    if (topic === 2) {
+      if (k % 4 === 0) {
+        // Ternary / if-expression
+        const ans = a > b * 2 ? a - b : a + b;
+        const code = id === "rust"
+          ? `let v = if ${a} > ${b * 2} { ${a} - ${b} } else { ${a} + ${b} };\nprintln!("{}", v);`
+          : `int v = (${a} > ${b * 2}) ? (${a} - ${b}) : (${a} + ${b});\n${print("v")}`;
+        return output(code, ans,
+          `Условие ${a} > ${b * 2} равно ${a > b * 2}: выбираем ${a > b * 2 ? `${a} - ${b}` : `${a} + ${b}`} = ${ans}.`,
+          `La condizione ${a} > ${b * 2} è ${a > b * 2}: scegliamo ${a > b * 2 ? `${a} - ${b}` : `${a} + ${b}`} = ${ans}.`);
+      }
+      if (k % 4 === 1) {
+        // De Morgan / negated AND
+        const c1 = a % 2 === 0;
+        const c2 = b % 2 === 0;
+        const res = !(c1 && c2);
+        const code = id === "rust"
+          ? `let ok = !(${a} % 2 == 0 && ${b} % 2 == 0);\nprintln!("{}", ok);`
+          : `${id === "java" ? "boolean" : "bool"} ok = !(${a} % 2 == 0 && ${b} % 2 == 0);\n${print(id === "cpp" ? 'ok ? "true" : "false"' : "ok")}`;
+        return output(code, String(res),
+          `1) ${a} чётное? ${c1}. ${b} чётное? ${c2}.\n2) И: ${c1 && c2}. Отрицание !(${c1 && c2}) = ${res}.`,
+          `1) ${a} pari? ${c1}. ${b} pari? ${c2}.\n2) AND: ${c1 && c2}. Negazione !(${c1 && c2}) = ${res}.`);
+      }
+      if (k % 4 === 2) {
+        // switch / match
+        const d = (k % 3) + 1;
+        const ans = d === 1 ? "uno" : d === 2 ? "due" : "altro";
+        const code = id === "rust"
+          ? `match ${d} {\n    1 => println!("uno"),\n    2 => println!("due"),\n    _ => println!("altro"),\n}`
+          : `switch (${d}) {\n    case 1: ${print('"uno"')} break;\n    case 2: ${print('"due"')} break;\n    default: ${print('"altro"')}\n}`;
+        return output(code, ans,
+          `Значение ${d} совпадает с веткой → печатается "${ans}".`,
+          `Il valore ${d} seleziona il ramo → stampa "${ans}".`);
+      }
+      // Min of 3
+      const x = a, y = b + 2, z = (a + b) % 7 + 1;
+      const ans = Math.min(x, y, z);
+      const code = id === "rust"
+        ? `let mut m = ${x};\nif ${y} < m { m = ${y}; }\nif ${z} < m { m = ${z}; }\nprintln!("{}", m);`
+        : `int m = ${x};\n${ifWrap(`${y} < m`)} m = ${y};\n${ifWrap(`${z} < m`)} m = ${z};\n${print("m")}`;
+      return output(code, ans,
+        `Последовательно сравниваем с текущим минимумом m: ${x}, ${y}, ${z} → минимум ${ans}.`,
+        `Confrontiamo in sequenza con m: ${x}, ${y}, ${z} → minimo ${ans}.`);
+    }
+
+    if (topic === 3) {
+      if (k % 4 === 0) {
+        // O(log n) doubling while loop
+        let x = 1, steps = 0;
+        const limit = (k % 4 + 2) * 10;
+        while (x < limit) { x *= 2; steps++; }
+        const code = id === "rust"
+          ? `let mut x = 1;\nwhile x < ${limit} { x *= 2; }\nprintln!("{}", x);`
+          : `int x = 1;\nwhile (x < ${limit}) { x *= 2; }\n${print("x")}`;
+        return output(code, x,
+          `x удваивается ${steps} раз, пока не станет ≥ ${limit} → выход при x = ${x}.`,
+          `x raddoppia ${steps} volte finché diventa ≥ ${limit} → esce con x = ${x}.`);
+      }
+      if (k % 4 === 1) {
+        // Nested loop triangular count
+        const n = (k % 4) + 3;
+        const ans = (n * (n + 1)) / 2;
+        const code = id === "rust"
+          ? `let mut c = 0;\nfor i in 0..${n} {\n    for _j in i..${n} { c += 1; }\n}\nprintln!("{}", c);`
+          : `int c = 0;\nfor (int i = 0; i < ${n}; i++) {\n    for (int j = i; j < ${n}; j++) c++;\n}\n${print("c")}`;
+        return output(code, ans,
+          `Внутренний цикл выполняется ${Array.from({ length: n }, (_, i) => n - i).join(" + ")} = ${ans} раз.`,
+          `Il ciclo interno gira ${Array.from({ length: n }, (_, i) => n - i).join(" + ")} = ${ans} volte.`);
+      }
+      if (k % 4 === 2) {
+        // continue skips even numbers
+        const n = (k % 4) + 5;
+        let s = 0;
+        for (let i = 1; i <= n; i++) { if (i % 2 === 0) continue; s += i; }
+        const code = id === "rust"
+          ? `let mut s = 0;\nfor i in 1..=${n} {\n    if i % 2 == 0 { continue; }\n    s += i;\n}\nprintln!("{}", s);`
+          : `int s = 0;\nfor (int i = 1; i <= ${n}; i++) {\n    if (i % 2 == 0) continue;\n    s += i;\n}\n${print("s")}`;
+        return output(code, s,
+          `continue пропускает чётные числа, складываем только нечётные от 1 до ${n} → ${s}.`,
+          `continue salta i pari, sommiamo solo i dispari da 1 a ${n} → ${s}.`);
+      }
+      // Reverse loop step -2
+      const start = (k % 4) * 2 + 8;
+      let out = "";
+      for (let i = start; i > 0; i -= 2) out += i;
+      const code = id === "rust"
+        ? `let mut i = ${start};\nwhile i > 0 { print!("{}", i); i -= 2; }`
+        : `for (int i = ${start}; i > 0; i -= 2) ${snippets[id].inline("i")}`;
+      return output(code, out,
+        `Счётчик уменьшается на 2 пока i > 0 → подряд печатается ${out}.`,
+        `Il contatore scende di 2 finché i > 0 → stampa di seguito ${out}.`);
+    }
+
+    // topic 4: data structures, lambdas/streams, Option, pointers, algorithms
+    if (k % 4 === 0) {
+      // Fibonacci recursion
+      const n = (k % 4) + 4;
+      const fib = x => x <= 1 ? x : fib(x - 1) + fib(x - 2);
+      const ans = fib(n);
+      const code = id === "rust"
+        ? `fn fib(n: i32) -> i32 {\n    if n <= 1 { n } else { fib(n - 1) + fib(n - 2) }\n}\nprintln!("{}", fib(${n}));`
+        : `${id === "java" ? "static " : ""}int fib(int n) {\n    if (n <= 1) return n;\n    return fib(n - 1) + fib(n - 2);\n}\n${print(`fib(${n})`)}`;
+      return output(code, ans,
+        `Числа Фибоначчи: 0, 1, 1, 2, 3, 5, 8, 13… → fib(${n}) = ${ans}.`,
+        `Numeri di Fibonacci: 0, 1, 1, 2, 3, 5, 8, 13… → fib(${n}) = ${ans}.`);
+    }
+    if (k % 4 === 1) {
+      const vals = [a, a + 2, a + 5, a + 9, a + 12];
+      const thresh = a + 4;
+      const count = vals.filter(v => v > thresh).length;
+      if (id === "java") {
+        return output(
+          `var list = List.of(${vals.join(", ")});\nlong c = list.stream().filter(x -> x > ${thresh}).count();\nSystem.out.println(c);`,
+          count,
+          `Stream оставляет только элементы > ${thresh} из [${vals.join(", ")}] → их ${count}.`,
+          `Lo Stream tiene solo gli elementi > ${thresh} in [${vals.join(", ")}] → sono ${count}.`
+        );
+      }
+      if (id === "rust") {
+        return output(
+          `let v = vec![${vals.join(", ")}];\nlet c = v.iter().filter(|&&x| x > ${thresh}).count();\nprintln!("{}", c);`,
+          count,
+          `Итератор отбирает элементы > ${thresh} из [${vals.join(", ")}] → их ${count}.`,
+          `L'iteratore filtra gli elementi > ${thresh} in [${vals.join(", ")}] → sono ${count}.`
+        );
+      }
+      return output(
+        `std::vector<int> v{${vals.join(", ")}};\nint c = 0;\nfor (int x : v) if (x > ${thresh}) ++c;\nstd::cout << c;`,
+        count,
+        `Цикл считает элементы строго больше ${thresh} в [${vals.join(", ")}] → ${count}.`,
+        `Il ciclo conta gli elementi > ${thresh} in [${vals.join(", ")}] → ${count}.`
+      );
+    }
+    if (k % 4 === 2) {
+      if (id === "rust") {
+        const def = a + b;
+        return output(
+          `let opt: Option<i32> = None;\nprintln!("{}", opt.unwrap_or(${def}));`,
+          def,
+          `opt равно None, поэтому unwrap_or(${def}) возвращает значение по умолчанию ${def}.`,
+          `opt vale None, quindi unwrap_or(${def}) restituisce il valore di default ${def}.`
+        );
+      }
+      if (id === "java") {
+        return output(
+          `Map<String, Integer> m = new HashMap<>();\nm.put("a", ${a});\nSystem.out.println(m.getOrDefault("b", ${b}));`,
+          b,
+          `Ключа "b" нет в карте, поэтому getOrDefault возвращает запасное значение ${b}.`,
+          `La chiave "b" non è presente nella mappa: getOrDefault restituisce ${b}.`
+        );
+      }
+      return output(
+        `int x = ${a};\nint* p = &x;\n*p += ${b};\nstd::cout << x;`,
+        a + b,
+        `Указатель p указывает на x; *p += ${b} меняет само значение x → ${a + b}.`,
+        `Il puntatore p punta a x; *p += ${b} modifica x stesso → ${a + b}.`
+      );
+    }
+    // Array reverse access / last element
+    const vals = [a, a + b, a * 2, a + 1];
+    const code = `${array(vals)}\n${print(`v[${vals.length - 1}] - v[0]`)}`;
+    return output(code, vals[vals.length - 1] - vals[0],
+      `Последний элемент v[${vals.length - 1}] = ${vals[vals.length - 1]}, первый v[0] = ${vals[0]} → разность ${vals[vals.length - 1] - vals[0]}.`,
+      `Ultimo elemento v[${vals.length - 1}] = ${vals[vals.length - 1]}, primo v[0] = ${vals[0]} → differenza ${vals[vals.length - 1] - vals[0]}.`);
+  }
+
   for (const [id, lessons] of Object.entries(window.PRACTICE_LESSONS)) {
     lessons.forEach((lesson, topic) => {
       const seen = new Set(lesson[4].map(ex => ex[1]));
+      // First inject diverse exam-style patterns (~20 per topic)
+      for (let k = 0; k < 24 && lesson[4].length < 100; k++) {
+        const ex = extraDrills(id, topic, k);
+        if (!seen.has(ex[1])) {
+          seen.add(ex[1]);
+          lesson[4].push(ex);
+        }
+      }
+      // Then fill the rest deterministically with the core topic generator
       for (let n = 0; lesson[4].length < 100 && n < 500; n++) {
         const ex = generators[topic](id, n);
         if (!seen.has(ex[1])) {

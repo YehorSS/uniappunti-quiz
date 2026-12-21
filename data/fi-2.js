@@ -154,5 +154,46 @@ const TIP={"3":["Tipo 3 (regolare)","Тип 3 (регулярный)"],"2":["Tip
 LANG.forEach(([L,t,ex])=>{const others=["3","2","1","0"].filter(x=>x!==t);
  add(4,2,`Classe più stretta del linguaggio ${L}:`,`Самый узкий класс языка ${L}:`,TIP[t][0],others.map(x=>TIP[x][0]),`Cosa deve ricordare la macchina?`,`Что должна помнить машина?`,ex[0],ex[1],[TIP[t][1],...others.map(x=>TIP[x][1])])});
 
+// ---- Targeted exam enhancements for §1 (Concetti di base) & §2 (Macchina di Turing)
+const fiExtra=[
+ [1,1,"Che cosa afferma la tesi di Church-Turing?","Что утверждает тезис Чёрча–Тьюринга?",
+  ["Ogni funzione calcolabile intuitivamente da un algoritmo è calcolabile da una macchina di Turing","Ogni problema matematico è decidibile","I computer quantistici risolvono l'halting problem","Una macchina di Turing è più debole di un DFA"],
+  "Collega il concetto intuitivo di algoritmo al modello formale.","Связывает интуитивное понятие алгоритма с формальной моделью.",
+  "È una tesi (non un teorema dimostrabile): cattura formalmente la nozione di calcolabilità effettiva tramite la macchina di Turing.",
+  "Это тезис (не доказуемая теорема): он отождествляет интуитивную вычислимость с вычислимостью на машине Тьюринга.",
+  ["Любая интуитивно вычислимая функция вычислима машиной Тьюринга","Любая математическая задача разрешима","Квантовые компьютеры решают проблему остановки","Машина Тьюринга слабее DFA"]],
+ [1,2,"Che differenza c'è tra un insieme ricorsivo (decidibile) e uno ricorsivamente enumerabile (semidecidibile)?","В чём разница между рекурсивным (разрешимым) и рекурсивно перечислимым (полуразрешимым) множеством?",
+  ["Per il ricorsivo la MdT termina sempre (sì/no); per il r.e. termina dicendo sì se x ∈ A, ma può divergere se x ∉ A","Non c'è alcuna differenza","Il ricorsivo è sempre finito","Il r.e. è sempre più piccolo del ricorsivo"],
+  "Cosa succede quando l'elemento NON appartiene all'insieme?","Что происходит, если элемент НЕ принадлежит множеству?",
+  "A è ricorsivo se la macchina decide sempre (accetta e rifiuta). A è r.e. se accetta x ∈ A, ma su x ∉ A può non fermarsi.",
+  "A рекурсивно, если машина всегда останавливается с «да/нет». A r.e., если на x ∈ A скажет «да», а на x ∉ A может работать бесконечно.",
+  ["Для рекурсивного МТ всегда останавливается (да/нет); для r.e. говорит «да» при x ∈ A, но может зависнуть при x ∉ A","Разницы нет","Рекурсивное всегда конечно","r.e. всегда меньше рекурсивного"]],
+ [1,2,"Se sia A sia il suo complemento Ā sono ricorsivamente enumerabili (r.e.), allora A è…","Если и множество A, и его дополнение Ā рекурсивно перечислимы (r.e.), то A…",
+  ["Ricorsivo (decidibile)","Non calcolabile","Solo finito","Sempre regolare"],
+  "Fai girare i due semidecisori in parallelo!","Запусти оба полуразрешателя параллельно!",
+  "Teorema di Post: eseguendo in parallelo le due macchine per A e Ā, per ogni input x esattamente una si fermerà.",
+  "Теорема Поста: запуская машины для A и Ā параллельно, для любого x ровно одна остановится — значит A разрешимо.",
+  ["Рекурсивное (разрешимое)","Невычислимое","Только конечное","Всегда регулярное"]],
+ [2,2,"Perché il problema della fermata (Halting Problem) K = {⟨M, w⟩ | M si ferma su w} NON è ricorsivo?","Почему проблема остановки (Halting Problem) не является рекурсивной?",
+  ["Per un argomento di diagonalizzazione / auto-riferimento che porta a contraddizione","Perché il nastro è finito","Perché ci sono troppi simboli nell'alfabeto","Perché le MdT non accettano numeri"],
+  "Supponi che esista un decisore H e costruisci D che fa l'opposto.","Предположи, что есть разрешатель H, и построй D, делающую наоборот.",
+  "Se esistesse H(M, w), costruiremmo D(M) che entra in loop se H(M, M) dice «si ferma» e si ferma altrimenti. D(D) dà contraddizione.",
+  "Если бы существовал H(M, w), можно было бы построить D(M), делающую наоборот на (M, M). Вызов D(D) даёт противоречие.",
+  ["Из-за диагонализации / самоссылки, приводящей к противоречию","Потому что лента конечна","Слишком много символов в алфавите","МТ не принимают числа"]],
+ [2,3,"Il complemento del problema della fermata K̄ = {⟨M, w⟩ | M NON si ferma su w} è…","Дополнение проблемы остановки K̄ = {⟨M, w⟩ | M НЕ останавливается на w} является…",
+  ["Neanche ricorsivamente enumerabile (non r.e.)","Ricorsivo","r.e. ma non ricorsivo","Regolare"],
+  "K è r.e. ma non ricorsivo: applica il teorema di Post.","K — r.e., но не рекурсивно: примени теорему Поста.",
+  "Se K̄ fosse r.e., essendo già K r.e., per il teorema di Post K sarebbe ricorsivo — contraddizione!",
+  "Если бы K̄ было r.e., то по теореме Поста K было бы рекурсивным — противоречие!",
+  ["Даже не рекурсивно перечислимым (не r.e.)","Рекурсивным","r.e., но не рекурсивным","Регулярным"]],
+ [2,2,"Che cosa afferma la riduzione many-one A ≤ₘ B se B è ricorsivo?","Что следует из сведéния A ≤ₘ B, если B рекурсивно?",
+  ["Allora anche A è ricorsivo (si trasforma l'istanza x in f(x) e si usa il decisore di B)","Allora A è non r.e.","Non si può dire nulla su A","Allora B è regolare"],
+  "«A non è più difficile di B».","«A не сложнее B».",
+  "Se esiste una funzione totale calcolabile f con x ∈ A ⇔ f(x) ∈ B, decidere B permette di decidere A.",
+  "Если существует вычислимая f с x ∈ A ⇔ f(x) ∈ B, разрешатель для B решает и A.",
+  ["Тогда A тоже рекурсивно (переводим x в f(x) и спрашиваем B)","Тогда A не r.e.","Про A ничего нельзя сказать","Тогда B регулярно"]]
+];
+fiExtra.forEach(x=>q.push(x));
+
 QUIZ.add({id:"fi",q});
 })();
