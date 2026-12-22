@@ -385,7 +385,8 @@ function fmt(s,noTables){let html="",text=false,tb=null;
 const $=document.getElementById("app");
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
-function qs(s){return s.q.map((x,i)=>({id:s.id+":"+i,sec:x[0],lv:x[1],q:[x[2],x[3]],o:x[4],h:[x[5],x[6]],e:[x[7],x[8]],oru:x[9]}))}
+const LAB_SECTIONS={so:[9],ps:[7],reti:[8]};
+function qs(s){const skip=LAB_SECTIONS[s.id];return s.q.map((x,i)=>({id:s.id+":"+i,sec:x[0],lv:x[1],q:[x[2],x[3]],o:x[4],h:[x[5],x[6]],e:[x[7],x[8]],oru:x[9]})).filter(q=>!skip||!skip.includes(q.sec))}
 // bilingual text: main in the chosen language, the Italian original underneath in RU mode
 function bi(pair){return S.lang==="ru"&&pair[1]?fmt(pair[1])+`<span class="orig">${fmt(pair[0],true)}</span>`:fmt(pair[0])}
 // long texts: in RU mode the Italian version is folded away
@@ -464,9 +465,11 @@ function home(){
   return `<button class="subj card" data-id="${id}"><b>${esc(s.name)}</b><span class="muted">${a.tot} ${t("questions")} · ${p}% ${t("mastery")}</span><div class="bar"><i style="width:${p}%"></i></div></button>`}).join("")}</div>`;
  const placed=new Set(studyPlan.flat(2)),other=QUIZ.subjects.filter(s=>!placed.has(s.id)).map(s=>s.id);
  const practiceTitle=S.lang==="ru"?"Практика программирования":"Pratica di programmazione";
+ const labTitle=S.lang==="ru"?"Практика по лабораторкам":"Pratica di laboratorio";
+ const labSub=S.lang==="ru"?"Unix/C · SQL · R · Cisco IOS · Java · ISA":"Unix/C · SQL · R · Cisco IOS · Java · ISA";
  const cheatTitle=S.lang==="ru"?"Шпаргалки к экзамену":"Formulari d'esame";
  const cheatSub=S.lang==="ru"?"9 предметов · примеры + Word (.docx)":"9 materie · esempi svolti + Word (.docx)";
- $.innerHTML=`<div class="grid" style="margin-bottom:20px"><div class="card"><a href="practice.html?v=5"><b>${practiceTitle}</b></a><p class="muted" style="margin:4px 0 0">Java · Rust · C++</p></div><div class="card"><a href="cheatsheets.html"><b>${cheatTitle}</b></a><p class="muted" style="margin:4px 0 0">${cheatSub}</p></div></div><h2>${t("pick")}</h2>`+studyPlan.map((semesters,year)=>`<section class="year"><h3>${ordinal(year+1)} ${t("year")}</h3>${semesters.map((ids,index)=>ids.length?`<section class="semester"><h4>${ordinal(index+1)} ${t("semester")}</h4>${grid(ids)}</section>`:"").join("")}</section>`).join("")+
+ $.innerHTML=`<div class="grid" style="margin-bottom:20px"><div class="card"><a href="practice.html?v=5"><b>${practiceTitle}</b></a><p class="muted" style="margin:4px 0 0">Java · Rust · C++</p></div><div class="card"><a href="labs.html"><b>${labTitle}</b></a><p class="muted" style="margin:4px 0 0">${labSub}</p></div><div class="card"><a href="cheatsheets.html"><b>${cheatTitle}</b></a><p class="muted" style="margin:4px 0 0">${cheatSub}</p></div></div><h2>${t("pick")}</h2>`+studyPlan.map((semesters,year)=>`<section class="year"><h3>${ordinal(year+1)} ${t("year")}</h3>${semesters.map((ids,index)=>ids.length?`<section class="semester"><h4>${ordinal(index+1)} ${t("semester")}</h4>${grid(ids)}</section>`:"").join("")}</section>`).join("")+
   (other.length?`<section class="year"><h3>${t("unassigned")}</h3>${grid(other)}</section>`:"")+
   `<footer class="sources muted"><a href="${planUrl}">${t("plan")}</a><br>${t("sources")} <a href="https://onlycam.it/en/degree-programs/1-informatica" target="_blank" rel="noopener">OnlyCam / UNICAM Hub</a> (${t("hubBy")} <a href="https://alessandrocalista.it/" target="_blank" rel="noopener">Alessandro Maria Calista</a>)</footer>`;
  const count=Object.keys(S.stats).length;

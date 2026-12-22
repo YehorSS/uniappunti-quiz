@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Практика по лабораторкам · Quiz Unicam</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#060910;--panel:#0c121e;--panel-hi:#101725;--surface:#151f33;
+  --text:#ebf1ff;--muted:#a5b1c9;--line:#202d43;--edge:#435c87;
+  --accent:#a5c5ff;--accent-hi:#c4d9ff;--amber:#ffad72;--primary-text:#0c1930;
+  --grad:linear-gradient(120deg,#7da8ff 0%,#a5c5ff 48%,#ffad72 100%);
+  --ok:#6de587;--okbg:rgba(109,229,135,.13);
+  --bad:#ffb4ab;--badbg:rgba(255,180,171,.13);
+  --warn:#ffad72;--warnbg:rgba(255,173,114,.13);
+  --mono:"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);scrollbar-width:thin;scrollbar-color:var(--edge) var(--bg)}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  background:
+    radial-gradient(900px 480px at 10% -8%,rgba(165,197,255,.11),transparent 62%),
+    radial-gradient(720px 420px at 92% 8%,rgba(255,173,114,.08),transparent 58%),
+    repeating-linear-gradient(0deg,rgba(165,197,255,.018) 0 1px,transparent 1px 4px),
+    var(--bg);
+  background-attachment:fixed;
+  font:15px/1.5 var(--sans);
+}
+@keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+header{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:2;min-height:56px;padding:12px 18px;
+  background:rgba(6,9,16,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+header::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(165,197,255,.75),rgba(255,173,114,.55),transparent);
+}
+main{max-width:860px;margin:0 auto;padding:20px 18px 48px;animation:arrive .3s ease-out both}
+a{color:var(--accent);text-underline-offset:2px}
+a:hover{color:var(--accent-hi)}
+h1{
+  font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0 0 8px;letter-spacing:-.025em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+h2{margin:0 0 8px;font-size:20px}
+.muted{color:var(--muted);font-size:14px}
+button,input{
+  font:inherit;color:inherit;background:rgba(12,18,30,.92);
+  border:1px solid var(--edge);border-radius:4px;padding:9px 14px;
+  transition:border-color .16s ease,background-color .16s ease,transform .14s ease,box-shadow .18s ease;
+}
+button{cursor:pointer;min-height:42px;font-weight:600}
+button:hover:enabled{border-color:var(--accent);background:var(--panel-hi);transform:translateY(-1px)}
+button:disabled{opacity:.48;cursor:default}
+button.primary{background:var(--grad);color:var(--primary-text);border-color:transparent;font-weight:700}
+button.primary:hover:enabled{filter:brightness(1.08);box-shadow:0 4px 18px rgba(165,197,255,.28)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:13px;margin-top:16px}
+.card{
+  position:relative;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:4px;
+  background:linear-gradient(165deg,rgba(16,23,37,.94),rgba(9,13,22,.97));
+  border:1px solid var(--line);border-left:2px solid var(--edge);
+  box-shadow:0 12px 30px rgba(0,0,0,.38);text-align:left;
+}
+.track-btn:hover{border-left-color:var(--accent);border-color:var(--edge);transform:translateY(-2px)}
+.tag{display:inline-block;width:fit-content;font:600 11px/1.3 var(--mono);padding:2px 8px;border-radius:2px;background:var(--surface);border:1px solid var(--line);color:var(--amber)}
+.bar{height:6px;background:rgba(165,197,255,.10);border-radius:2px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--grad);transition:width .35s ease}
+pre{background:rgba(6,9,16,.9);border:1px solid var(--line);border-left:2px solid var(--accent);border-radius:3px;padding:13px 15px;overflow:auto;margin:12px 0;font:.95em/1.55 var(--mono);color:var(--accent-hi)}
+input[type=text]{width:100%;font-family:var(--mono);background:rgba(6,9,16,.9);padding:11px 13px;margin:6px 0 12px}
+input[type=text]:focus{outline:2px solid var(--accent);outline-offset:2px}
+.opts{display:flex;flex-direction:column;gap:9px;margin:12px 0}
+.opt{text-align:left;border-color:var(--line)}
+.opt.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.opt.bad{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{margin:12px 0;padding:12px 14px;border-radius:3px;border:1px solid var(--line);border-left:3px solid var(--accent);background:rgba(165,197,255,.10);font-size:14px}
+.box.ok{background:var(--okbg);border-left-color:var(--ok)}
+.box.bad{background:var(--badbg);border-left-color:var(--bad)}
+.box.warn{background:var(--warnbg);border-left-color:var(--warn)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html">← Quiz Unicam</a>
+  <button type="button" id="langBtn" aria-label="Lingua / Язык">Italiano</button>
+</header>
+<main id="root"></main>
+<script src="data/labs.js"></script>
+<script>
+(() => {
+  const root = document.getElementById("root");
+  const langBtn = document.getElementById("langBtn");
+  const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  let lang = read("uq-lang") === "it" ? "it" : "ru";
+  let doneMap = {};
+  try { doneMap = JSON.parse(read("uq-labs-done") || "{}"); } catch {}
+  let run = null;
+
+  const T = {
+    ru: {
+      title: "Практика по лабораторкам",
+      sub: "Отдельный тренажёр для лабораторных заданий (Unix/C, SQL, R, Cisco IOS, Java Streams/JUnit, ISA/биты). В обычных теоретических тестах эти вопросы больше не мешают.",
+      tasks: "заданий", solved: "решено", back: "← К лабораторкам",
+      placeholder: "Впиши команду или ответ…", check: "Проверить", hint: "💡 Подсказка",
+      next: "Дальше →", finish: "Завершить", ok: "✓ Верно!", bad: "✗ Пока нет",
+      ans: "Правильный ответ:", doneTitle: "Лабораторная пройдена!",
+      again: "Пройти ещё раз", switchTo: "Italiano"
+    },
+    it: {
+      title: "Pratica di laboratorio",
+      sub: "Allenamento separato per gli esercizi di laboratorio (Unix/C, SQL, R, Cisco IOS, Java Streams/JUnit, ISA/bit), rimossi dai quiz teorici.",
+      tasks: "esercizi", solved: "risolti", back: "← Ai laboratori",
+      placeholder: "Scrivi il comando o la risposta…", check: "Verifica", hint: "💡 Suggerimento",
+      next: "Avanti →", finish: "Fine", ok: "✓ Esatto!", bad: "✗ Non ancora",
+      ans: "Risposta corretta:", doneTitle: "Laboratorio completato!",
+      again: "Ripeti laboratorio", switchTo: "Русский"
+    }
+  };
+
+  function norm(s) { return String(s).trim().replace(/\s+/g, " "); }
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  function saveDone() { write("uq-labs-done", JSON.stringify(doneMap)); }
+
+  function renderHome() {
+    const t = T[lang];
+    const tracks = window.LAB_TRACKS || [];
+    root.innerHTML = `
+      <h1>${t.title}</h1>
+      <p class="muted">${t.sub}</p>
+      <div class="grid">
+        ${tracks.map(tr => {
+          const solved = tr.tasks.filter((_, i) => doneMap[tr.id + ":" + i]).length;
+          const pct = Math.round(100 * solved / tr.tasks.length);
+          return `<button type="button" class="card track-btn" data-id="${tr.id}">
+            <span class="tag">${esc(tr.subject)}</span>
+            <b>${esc(lang === "ru" ? tr.titleRu : tr.titleIt)}</b>
+            <span class="muted">${esc(lang === "ru" ? tr.descRu : tr.descIt)}</span>
+            <span class="muted" style="margin-top:auto">${tr.tasks.length} ${t.tasks} · ${solved}/${tr.tasks.length} ${t.solved}</span>
+            <div class="bar"><i style="width:${pct}%"></i></div>
+          </button>`;
+        }).join("")}
+      </div>`;
+    root.querySelectorAll("[data-id]").forEach(b => {
+      b.onclick = () => startTrack(tracks.find(x => x.id === b.dataset.id));
+    });
+  }
+
+  function startTrack(tr) {
+    run = { tr, i: 0, score: 0, state: null, showHint: false, order: null, picked: null, val: "" };
+    renderTask();
+  }
+
+  function renderTask() {
+    const t = T[lang], tr = run.tr;
+    if (run.i >= tr.tasks.length) {
+      root.innerHTML = `
+        <div class="card">
+          <span class="tag">${esc(tr.subject)}</span>
+          <h2>${t.doneTitle}</h2>
+          <p style="font-size:28px;font-weight:800;margin:8px 0;color:var(--ok)">${run.score} / ${tr.tasks.length}</p>
+          <div class="row">
+            <button type="button" class="primary" id="again">${t.again}</button>
+            <button type="button" id="back">${t.back}</button>
+          </div>
+        </div>`;
+      document.getElementById("again").onclick = () => startTrack(tr);
+      document.getElementById("back").onclick = () => { run = null; render(); };
+      return;
+    }
+
+    const [kind, pRu, pIt, code, answers, hRu, hIt, eRu, eIt] = tr.tasks[run.i];
+    if (kind === "choice" && !run.order) run.order = shuffle(answers.map((_, idx) => idx));
+    const prompt = lang === "ru" ? pRu : pIt;
+    const hint = lang === "ru" ? hRu : hIt;
+    const expl = lang === "ru" ? eRu : eIt;
+    const done = run.state !== null;
+
+    root.innerHTML = `
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <button type="button" id="back">${t.back}</button>
+        <span class="muted">${run.i + 1} / ${tr.tasks.length}</span>
+      </div>
+      <div class="bar" style="margin-bottom:14px"><i style="width:${100 * run.i / tr.tasks.length}%"></i></div>
+      <div class="card">
+        <span class="tag">${esc(tr.subject)} · ${kind.toUpperCase()}</span>
+        <h2>${esc(prompt)}</h2>
+        <pre>${esc(code)}</pre>
+        ${kind === "choice"
+          ? `<div class="opts">${run.order.map(k => {
+              const cls = done ? (k === 0 ? "ok" : k === run.picked ? "bad" : "") : "";
+              return `<button type="button" class="opt ${cls}" data-k="${k}" ${done ? "disabled" : ""}>${esc(answers[k])}</button>`;
+            }).join("")}</div>`
+          : `<form id="f"><input type="text" id="inp" value="${esc(run.val)}" placeholder="${t.placeholder}" autocomplete="off" ${done ? "disabled" : ""}>
+              ${done ? "" : `<div class="row"><button type="submit" class="primary">${t.check}</button><button type="button" id="hintBtn">${t.hint}</button></div>`}
+             </form>`
+        }
+        ${kind === "choice" && !done ? `<div class="row"><button type="button" id="hintBtn">${t.hint}</button></div>` : ""}
+        ${run.showHint && !done ? `<div class="box warn">💡 ${esc(hint)}</div>` : ""}
+        ${done ? `<div class="box ${run.state ? "ok" : "bad"}">
+          <b>${run.state ? t.ok : t.bad}</b>
+          ${run.state ? "" : `<div>${t.ans} <b>${esc(answers[0])}</b></div>`}
+          <div style="margin-top:6px">${esc(expl)}</div>
+        </div>
+        <div class="row"><button type="button" class="primary" id="nextBtn">${run.i + 1 < tr.tasks.length ? t.next : t.finish}</button></div>` : ""}
+      </div>`;
+
+    document.getElementById("back").onclick = () => { run = null; render(); };
+    document.getElementById("hintBtn")?.addEventListener("click", () => { run.showHint = true; renderTask(); });
+    document.getElementById("nextBtn")?.addEventListener("click", () => {
+      run.i++; run.state = null; run.showHint = false; run.order = null; run.picked = null; run.val = "";
+      renderTask();
+    });
+
+    if (kind === "choice") {
+      root.querySelectorAll("[data-k]").forEach(b => {
+        b.onclick = () => {
+          const k = +b.dataset.k;
+          run.picked = k;
+          run.state = (k === 0);
+          if (run.state) { run.score++; doneMap[tr.id + ":" + run.i] = 1; saveDone(); }
+          renderTask();
+        };
+      });
+    } else {
+      const inp = document.getElementById("inp");
+      if (inp && !done) inp.focus();
+      document.getElementById("f")?.addEventListener("submit", e => {
+        e.preventDefault();
+        run.val = inp.value;
+        const ok = answers.some(a => norm(a).toLowerCase() === norm(run.val).toLowerCase());
+        run.state = ok;
+        if (ok) { run.score++; doneMap[tr.id + ":" + run.i] = 1; saveDone(); }
+        renderTask();
+      });
+    }
+  }
+
+  function render() {
+    langBtn.textContent = T[lang].switchTo;
+    if (run) renderTask(); else renderHome();
+  }
+
+  langBtn.onclick = () => { lang = lang === "ru" ? "it" : "ru"; write("uq-lang", lang); render(); };
+  render();
+})();
+</script>
+</body>
+</html>
